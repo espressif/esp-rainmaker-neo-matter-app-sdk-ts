@@ -16,7 +16,6 @@ import {
   type ESPSubscriptionChannelInterface,
 } from "@espressif/rmng-base-sdk";
 import type {
-  ESPRMNGMatterSubscriptionAdapter,
   MatterDeviceUpdate,
   FabricIdResolver,
 } from "../../types/subscription";
@@ -28,6 +27,22 @@ import {
   formatFabricIdResolveFailedError,
 } from "../../utils/helpers/matterSubscription";
 
+/** Platform adapter for Matter attribute subscriptions. */
+export interface ESPRMNGMatterAdapter {
+  subscribeToDevice(
+    nodeId: string,
+    fabricId: string,
+    callback: (update: MatterDeviceUpdate) => void
+  ): Promise<void>;
+  unsubscribeFromDevice(nodeId: string, fabricId: string): Promise<void>;
+  isDeviceReachable(nodeId: string, fabricId: string): Promise<boolean>;
+  initialize(): Promise<void>;
+  dispose(): Promise<void>;
+}
+
+/** @deprecated Use `ESPRMNGMatterAdapter`. */
+export type ESPRMNGMatterSubscriptionAdapter = ESPRMNGMatterAdapter;
+
 /** Re-export of Matter-to-RMNG param transform for consumers. */
 export { transformMatterToRMNG };
 
@@ -38,20 +53,42 @@ const logger = new Logger("MatterSubscriptionChannel");
  * Matter subscription channel – provides real-time attribute updates for Matter nodes.
  * Implements ESPSubscriptionChannelInterface; uses an adapter for platform-specific subscriptions
  * and a fabric ID resolver to subscribe per node.
- *
- * @param adapter - Platform-specific adapter for Matter device subscriptions.
- * @param fabricIdResolver - Resolves fabric ID for a given node ID (used per-node subscription).
  */
 export class MatterSubscriptionChannel implements ESPSubscriptionChannelInterface {
   readonly channelId = MatterSubscriptionChannelIds.MATTER;
 
   private nodeCallbacks = new Map<string, Set<(update: ESPNodeUpdateData) => void>>();
   private isInitialized = false;
+  private fabricIdResolver?: FabricIdResolver;
 
-  constructor(
-    private readonly adapter: ESPRMNGMatterSubscriptionAdapter,
-    private readonly fabricIdResolver: FabricIdResolver
-  ) {}
+  constructor(adapter: ESPRMNGMatterAdapter, fabricIdResolver?: FabricIdResolver) {
+    this.adapter = adapter;
+    this.fabricIdResolver = fabricIdResolver;
+  }
+
+  private readonly adapter: ESPRMNGMatterAdapter;
+
+  /**
+   * Sets or replaces the fabric ID resolver (late binding).
+   *
+   * @param resolver - Function that resolves fabric ID from node ID.
+   */
+  setFabricIdResolver(resolver: FabricIdResolver): void {
+    this.fabricIdResolver = resolver;
+  }
+
+  private async resolveFabricId(nodeId: string): Promise<string> {
+    if (!this.fabricIdResolver) {
+      throw new Error(
+        "Fabric ID resolver not configured. Please set the resolver using setFabricIdResolver()."
+      );
+    }
+    const fabricId = await this.fabricIdResolver(nodeId);
+    if (!fabricId) {
+      throw new Error(formatFabricIdResolveFailedError(nodeId));
+    }
+    return fabricId;
+  }
 
   /**
    * Initializes the Matter subscription channel and its adapter.
@@ -94,10 +131,7 @@ export class MatterSubscriptionChannel implements ESPSubscriptionChannelInterfac
   ): Promise<void> {
     logger.debug("subscribe called", { nodeId });
 
-    const fabricId = await this.fabricIdResolver(nodeId);
-    if (!fabricId) {
-      throw new Error(formatFabricIdResolveFailedError(nodeId));
-    }
+    const fabricId = await this.resolveFabricId(nodeId);
 
     await this.ensureNodeSubscription(nodeId, fabricId);
     this.addNodeCallback(nodeId, callback);
@@ -187,11 +221,15 @@ export class MatterSubscriptionChannel implements ESPSubscriptionChannelInterfac
     this.nodeCallbacks.delete(nodeId);
 
     try {
-      const fabricId = await this.fabricIdResolver(nodeId);
-      if (fabricId) {
-        await this.adapter.unsubscribeFromDevice(nodeId, fabricId);
+      const fabricId = await this.resolveFabricId(nodeId);
+      await this.adapter.unsubscribeFromDevice(nodeId, fabricId);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes("Fabric ID resolver not configured")
+      ) {
+        return;
       }
-    } catch {
       // Ignore if fabric resolution fails (e.g. user logged out)
     }
   }

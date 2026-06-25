@@ -6,40 +6,69 @@
 
 import { ESPRMNGFabric } from "../../ESPRMNGFabric";
 import { ESPSigV4APIManager, Logger } from "@espressif/rmng-base-sdk";
-import type { ESPRMNGIssueUserNoCResponse } from "../../types/output";
-import type { ESPRMNGIssueUserNoCRequest } from "../../types/input";
+import { ESPRMNGMatterBase } from "../../ESPRMNGMatterBase";
+import type { ESPRMNGIssueUserNoCResponse } from "../../types/io/output";
+import type { ESPRMNGIssueUserNoCRequest } from "../../types/io/input";
+import { ESPRMNGMatterValidationError } from "../../utils/error/ESPRMNGMatterValidationError";
 import {
   MatterAPIPath,
-  FabricValidationErrorMessages,
+  MatterValidationErrorCodes,
 } from "../../utils/constants";
+import {
+  extractCsrFromResult,
+  resolveFabricIdFromDetails,
+} from "../../utils/helpers/commissioning";
 
 const logger = new Logger("IssueUserNoC");
 
 declare module "../../ESPRMNGFabric" {
   interface ESPRMNGFabric {
     /**
-     * Generate a Matter Node Operational Certificate (NOC) for the current user
-     * in this Matter-enabled fabric.
-     * Calls POST /v1/groups/{groupId}/matter-noc with the provided CSR.
+     * Issues a Node Operational Certificate (NOC) for the current user in this fabric.
+     * Generates CSR via the commissioning adaptor when not supplied.
      *
-     * @param request - CSR string or request object with csr (for future extensibility).
+     * @param request - Optional CSR string or request object with csr.
      * @returns Promise resolving to ESPRMNGIssueUserNoCResponse (noc, matter_user_id).
      */
     issueUserNoC(
-      request: ESPRMNGIssueUserNoCRequest | string
+      request?: ESPRMNGIssueUserNoCRequest | string
     ): Promise<ESPRMNGIssueUserNoCResponse>;
   }
 }
 
 ESPRMNGFabric.prototype.issueUserNoC = async function (
-  request: ESPRMNGIssueUserNoCRequest | string
+  request?: ESPRMNGIssueUserNoCRequest | string
 ): Promise<ESPRMNGIssueUserNoCResponse> {
-  const csr = typeof request === "string" ? request : request.csr;
+  let csr = typeof request === "string" ? request : request?.csr;
+
   if (!csr) {
-    throw new Error(FabricValidationErrorMessages.CSR_REQUIRED);
+    const adapter = ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor;
+    if (!adapter) {
+      throw new ESPRMNGMatterValidationError(
+        MatterValidationErrorCodes.MISSING_MATTER_COMMISSIONING_ADAPTOR
+      );
+    }
+
+    const matterDetails = this.fabricDetails ?? (await this.getFabricDetails());
+    const csrResult = await adapter.generateCSR({
+      groupId: this.groupId,
+      fabricId: resolveFabricIdFromDetails(this, matterDetails),
+      name: this.groupName,
+    });
+    csr = extractCsrFromResult(csrResult);
   }
 
-  const groupId = (this as unknown as { groupId?: string }).groupId ?? "";
+  if (!csr) {
+    throw new ESPRMNGMatterValidationError(MatterValidationErrorCodes.MISSING_CSR);
+  }
+
+  const groupId = this.groupId;
+  if (!groupId) {
+    throw new ESPRMNGMatterValidationError(
+      MatterValidationErrorCodes.MISSING_GROUP_ID
+    );
+  }
+
   const path = MatterAPIPath.groupMatterNoc(groupId);
   logger.debug("issueUserNoC called", { path });
   const api = ESPSigV4APIManager.getInstance();

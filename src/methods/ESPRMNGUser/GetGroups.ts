@@ -17,6 +17,10 @@ import {
 import type { ESPNodeGroupsResponse } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../ESPRMNGFabric";
 import { transformGroup } from "../../utils/helpers/group";
+import {
+  registerMatterNodes,
+} from "../../services/ESPRMNGMatterHelpers/MatterNodeRegistry";
+import { buildMatterStubsFromNodeDetails } from "../../services/ESPRMNGMatterHelpers/TransformMatterNodeDetails";
 
 const logger = new Logger("GetGroups");
 
@@ -41,11 +45,19 @@ declare module "@espressif/rmng-base-sdk" {
     "GET",
     APIPathV1.GROUPS
   );
+
   await ESPRMNGStorage.saveNodeGroups(response);
   const groups = (response?.groups?.map(transformGroup) ?? []) as (
     | ESPRMNGGroup
     | ESPRMNGFabric
   )[];
+
+  groups.forEach((group) => {
+    if (group instanceof ESPRMNGFabric) {
+      registerMatterNodes(buildMatterStubsFromNodeDetails(group));
+    }
+  });
+
   logger.debug("getGroups completed", `${groups.length} groups`);
   return groups;
 };

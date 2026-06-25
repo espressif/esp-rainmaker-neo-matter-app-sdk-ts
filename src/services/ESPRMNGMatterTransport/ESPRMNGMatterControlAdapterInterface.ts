@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ESPRMNGMatterClusterId } from "../../types/ESPRMNGMatterNode";
+import type { ESPRMNGMatterClusterId } from "../../types/node";
 
 /**
  * Result of a Matter control operation (e.g. turn on/off, set level).
@@ -15,7 +15,7 @@ interface ESPRMNGMatterControlResult {
   /** Error message when success is false. */
   error?: string;
   /** Optional additional response data. */
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
 }
 
 /**
@@ -23,12 +23,12 @@ interface ESPRMNGMatterControlResult {
  */
 interface ESPRMNGMatterAttributeReadResult extends ESPRMNGMatterControlResult {
   /** The attribute value when the read succeeded. */
-  value?: any;
+  value?: unknown;
 }
 
 /**
  * Matter control adapter for local cluster commands.
- * Same shape as Rainmaker Matter SDK so apps can use one native implementation.
+ * Apps provide a single native implementation.
  */
 interface ESPRMNGMatterControlAdapterInterface {
   /**
@@ -143,7 +143,7 @@ interface ESPRMNGMatterControlAdapterInterface {
    * @param attributeId - Attribute ID within the cluster
    * @returns Result containing the attribute value
    */
-  readAttribute(
+  read(
     matterNodeId: string,
     endpoint: number,
     clusterId: ESPRMNGMatterClusterId | number,
@@ -159,12 +159,12 @@ interface ESPRMNGMatterControlAdapterInterface {
    * @param value - Value to write
    * @returns Result of the operation
    */
-  writeAttribute(
+  write(
     matterNodeId: string,
     endpoint: number,
     clusterId: ESPRMNGMatterClusterId | number,
     attributeId: number,
-    value: any
+    value: unknown
   ): Promise<ESPRMNGMatterControlResult>;
 
   /**
@@ -176,12 +176,12 @@ interface ESPRMNGMatterControlAdapterInterface {
    * @param payload - Optional command arguments
    * @returns Result of the operation
    */
-  invokeCommand(
+  invoke(
     matterNodeId: string,
     endpoint: number,
     clusterId: ESPRMNGMatterClusterId | number,
     commandId: number,
-    payload?: Record<string, any>
+    payload?: Record<string, unknown>
   ): Promise<ESPRMNGMatterControlResult>;
 
   /**
@@ -224,7 +224,7 @@ interface ESPRMNGMatterControlAdapterInterface {
    */
   onAttributeUpdate(
     matterNodeId: string,
-    callback: (event: { paramName: string; value: any }) => void
+    callback: (event: { paramName: string; value: unknown }) => void
   ): () => void;
 }
 

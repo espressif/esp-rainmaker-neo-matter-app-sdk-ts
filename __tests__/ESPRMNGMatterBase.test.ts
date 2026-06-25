@@ -6,38 +6,40 @@
 // @ts-nocheck
 
 import { ESPRMNGMatterBase } from "../src/ESPRMNGMatterBase";
-import type { ESPRMNGMatterAdapterInterface } from "../src/types/input";
+import type { ESPRMNGMatterCommissioningAdaptorInterface } from "../src/types/io/input";
 
 jest.mock("@espressif/rmng-base-sdk", () => {
   const actual = jest.requireActual("@espressif/rmng-base-sdk");
   return {
     ...actual,
-    ESPRMNGBase: {
-      ...actual.ESPRMNGBase,
-      init: jest.fn(),
+    ESPRMNGBase: class MockESPRMNGBase extends actual.ESPRMNGBase {
+      static configure = jest.fn();
+      static init = jest.fn((config: unknown) => {
+        MockESPRMNGBase.configure(config);
+      });
     },
   };
 });
 
 describe("[Unit Test]: ESPRMNGMatterBase", () => {
-  let originalAdapter: ESPRMNGMatterAdapterInterface | null | undefined;
+  let originalAdapter: ESPRMNGMatterCommissioningAdaptorInterface | null | undefined;
   let originalVendorId: string | undefined;
 
   beforeEach(() => {
-    originalAdapter = ESPRMNGMatterBase.ESPRMNGMatterAdapter;
+    originalAdapter = ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor;
     originalVendorId = ESPRMNGMatterBase.matterVendorId;
   });
 
   afterEach(() => {
-    ESPRMNGMatterBase.ESPRMNGMatterAdapter = originalAdapter;
+    ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor = originalAdapter;
     if (originalVendorId !== undefined) {
       ESPRMNGMatterBase.matterVendorId = originalVendorId;
     }
   });
 
   describe("Static properties", () => {
-    test("should expose ESPRMNGMatterAdapter and matterVendorId", () => {
-      expect("ESPRMNGMatterAdapter" in ESPRMNGMatterBase).toBe(true);
+    test("should expose ESPRMNGMatterCommissioningAdaptor and matterVendorId", () => {
+      expect("ESPRMNGMatterCommissioningAdaptor" in ESPRMNGMatterBase).toBe(true);
       expect("matterVendorId" in ESPRMNGMatterBase).toBe(true);
     });
 
@@ -46,23 +48,23 @@ describe("[Unit Test]: ESPRMNGMatterBase", () => {
       expect(ESPRMNGMatterBase.matterVendorId).toBe("0x1234");
     });
 
-    test("should allow setting ESPRMNGMatterAdapter", () => {
-      const mockAdapter: ESPRMNGMatterAdapterInterface = {
+    test("should allow setting ESPRMNGMatterCommissioningAdaptor", () => {
+      const mockAdapter: ESPRMNGMatterCommissioningAdaptorInterface = {
         generateCSR: jest.fn(),
         startEcosystemCommissioning: jest.fn(),
         postMessage: jest.fn(),
       };
 
-      ESPRMNGMatterBase.ESPRMNGMatterAdapter = mockAdapter;
-      expect(ESPRMNGMatterBase.ESPRMNGMatterAdapter).toBe(mockAdapter);
+      ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor = mockAdapter;
+      expect(ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor).toBe(mockAdapter);
     });
   });
 
   describe("configure()", () => {
-    test("should configure matterVendorId and adapter and call ESPRMNGBase.init", () => {
+    test("should configure matterVendorId and commissioning adaptor and call super.configure", () => {
       const { ESPRMNGBase } = require("@espressif/rmng-base-sdk");
 
-      const mockAdapter: ESPRMNGMatterAdapterInterface = {
+      const mockAdapter: ESPRMNGMatterCommissioningAdaptorInterface = {
         generateCSR: jest.fn(),
         startEcosystemCommissioning: jest.fn(),
         postMessage: jest.fn(),
@@ -73,15 +75,41 @@ describe("[Unit Test]: ESPRMNGMatterBase", () => {
         awsRegion: "us-east-1",
         userPoolId: "pool",
         userClientId: "client",
+        identityId: "identity",
+        iotEndpoint: "iot.example.com",
         matterVendorId: "0x131B",
-        matterAdapter: mockAdapter,
+        matterCommissioningAdaptor: mockAdapter,
       } as any;
 
       ESPRMNGMatterBase.configure(config);
 
       expect(ESPRMNGMatterBase.matterVendorId).toBe("0x131B");
-      expect(ESPRMNGMatterBase.ESPRMNGMatterAdapter).toBe(mockAdapter);
-      expect(ESPRMNGBase.init).toHaveBeenCalledWith(config);
+      expect(ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor).toBe(mockAdapter);
+      expect(ESPRMNGBase.configure).toHaveBeenCalledWith(config);
+    });
+
+    test("should extend ESPRMNGBase", () => {
+      const { ESPRMNGBase } = require("@espressif/rmng-base-sdk");
+      expect(ESPRMNGMatterBase.prototype).toBeInstanceOf(ESPRMNGBase);
+    });
+
+    test("should accept deprecated matterAdapter config key", () => {
+      const mockAdapter: ESPRMNGMatterCommissioningAdaptorInterface = {
+        generateCSR: jest.fn(),
+        startEcosystemCommissioning: jest.fn(),
+        postMessage: jest.fn(),
+      };
+
+      ESPRMNGMatterBase.configure({
+        baseUrl: "https://api.rmng.example.com",
+        awsRegion: "us-east-1",
+        userPoolId: "pool",
+        userClientId: "client",
+        matterVendorId: "0x131B",
+        matterAdapter: mockAdapter,
+      } as any);
+
+      expect(ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor).toBe(mockAdapter);
     });
 
     test("should throw when matterVendorId is missing or empty", () => {
@@ -103,22 +131,21 @@ describe("[Unit Test]: ESPRMNGMatterBase", () => {
     });
   });
 
-  describe("requireMatterAdapter()", () => {
-    test("should throw when adapter is not configured", () => {
-      ESPRMNGMatterBase.ESPRMNGMatterAdapter = null;
-      expect(() => ESPRMNGMatterBase.requireMatterAdapter()).toThrow();
+  describe("requireMatterCommissioningAdaptor()", () => {
+    test("should throw when adaptor is not configured", () => {
+      ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor = null;
+      expect(() => ESPRMNGMatterBase.requireMatterCommissioningAdaptor()).toThrow();
     });
 
-    test("should not throw when adapter is configured with generateCSR", () => {
-      const mockAdapter: ESPRMNGMatterAdapterInterface = {
+    test("should not throw when adaptor is configured with generateCSR", () => {
+      const mockAdapter: ESPRMNGMatterCommissioningAdaptorInterface = {
         generateCSR: jest.fn(),
         startEcosystemCommissioning: jest.fn(),
         postMessage: jest.fn(),
       };
-      ESPRMNGMatterBase.ESPRMNGMatterAdapter = mockAdapter;
+      ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor = mockAdapter;
 
-      expect(() => ESPRMNGMatterBase.requireMatterAdapter()).not.toThrow();
+      expect(() => ESPRMNGMatterBase.requireMatterCommissioningAdaptor()).not.toThrow();
     });
   });
 });
-

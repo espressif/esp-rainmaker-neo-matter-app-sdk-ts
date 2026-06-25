@@ -6,15 +6,13 @@
 
 import { ESPSigV4APIManager } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../src/ESPRMNGFabric";
-import {
-  AddNodeToMatterFabricRequest,
-} from "../../src/methods/ESPRMNGFabric/AddNodeToMatterFabric";
+import type { ESPRMNGAddNodeToMatterFabricRequest } from "../../src/types/io/input";
 import "../../src/methods/ESPRMNGFabric/AddNodeToMatterFabric";
 
 describe("[Unit Test]: ESPRMNGFabric - addNodeToMatterFabric()", () => {
   test("should throw when groupId is missing", async () => {
     const fabric = new ESPRMNGFabric({ groupId: "", groupName: "test" });
-    const params: AddNodeToMatterFabricRequest = {
+    const params: ESPRMNGAddNodeToMatterFabricRequest = {
       requestId: "req-1",
       nocsrElements: "nocsr",
       attestationChallenge: "challenge",
@@ -38,7 +36,7 @@ describe("[Unit Test]: ESPRMNGFabric - addNodeToMatterFabric()", () => {
 
   test("should call ESPSigV4APIManager.request with correct payload and path", async () => {
     const fabric = new ESPRMNGFabric({ groupId: "group-1", groupName: "test" });
-    const params: AddNodeToMatterFabricRequest = {
+    const params: ESPRMNGAddNodeToMatterFabricRequest = {
       requestId: "req-1",
       nocsrElements: "nocsr",
       attestationChallenge: "challenge",
@@ -48,10 +46,10 @@ describe("[Unit Test]: ESPRMNGFabric - addNodeToMatterFabric()", () => {
 
     const apiInstance = {
       request: jest.fn().mockResolvedValue({
-        status: "success",
-        description: "OK",
+        message: "success",
         noc: "noc-123",
         matter_node_id: "matter-node-abc",
+        node_id: "node-123",
       }),
     };
 
@@ -74,9 +72,9 @@ describe("[Unit Test]: ESPRMNGFabric - addNodeToMatterFabric()", () => {
         node_id: "node-123",
       })
     );
-    expect(result.status).toBe("success");
     expect(result.noc).toBe("noc-123");
     expect(result.matter_node_id).toBe("matter-node-abc");
+    expect(result.node_id).toBe("node-123");
   });
 });
 

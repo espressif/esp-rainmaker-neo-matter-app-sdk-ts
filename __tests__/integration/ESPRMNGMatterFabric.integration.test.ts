@@ -56,6 +56,7 @@ describe("ESPRMNG Matter Fabric Integration (real RMNG backend)", () => {
   }
 
   let esprmUser: ESPRMNGUser | null = null;
+  let createdFabric: { delete?: () => Promise<unknown> } | null = null;
 
   beforeAll(async () => {
     // Initialise base SDK
@@ -72,7 +73,16 @@ describe("ESPRMNG Matter Fabric Integration (real RMNG backend)", () => {
   }, 60000);
 
   afterAll(async () => {
-    // No global cleanup required yet; individual tests clean up fabrics they create.
+    // Delete the created fabric even when an assertion in the test body threw
+    // (afterAll runs on both success and failure, so the fabric never leaks).
+    if (createdFabric?.delete) {
+      try {
+        await createdFabric.delete();
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.warn("[ESPRMNGMatter] Failed to delete test fabric:", error);
+      }
+    }
   });
 
   it(
@@ -87,6 +97,7 @@ describe("ESPRMNG Matter Fabric Integration (real RMNG backend)", () => {
 
       // Create a new Matter fabric
       const fabric: any = await (esprmUser as any).createNewFabric(name);
+      createdFabric = fabric;
 
       expect(fabric).toBeDefined();
       expect(fabric.groupId).toBeDefined();
@@ -100,17 +111,7 @@ describe("ESPRMNG Matter Fabric Integration (real RMNG backend)", () => {
       expect(fetched).toBeDefined();
       expect(fetched.groupId).toBe(groupId);
       expect(fetched.groupName).toBe(name);
-
-      // Clean up: delete the created fabric (group)
-      try {
-        if (typeof fabric.delete === "function") {
-          await fabric.delete();
-        }
-      } catch (error) {
-        // Best‑effort cleanup; log and continue
-        // eslint-disable-next-line no-console
-        console.warn("[ESPRMNGMatter] Failed to delete test fabric:", error);
-      }
+      // Cleanup happens in afterAll so it runs even if an assertion above fails.
     },
     60000
   );

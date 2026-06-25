@@ -26,7 +26,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   - `getConnectivityFromShadow` — Determine device connectivity state from shadow data.
 
 - **Matter Transport:**
-  - `ESPRMNGMatterLocalTransport` — Local transport implementation for controlling Matter devices via native adapter.
   - `ESPRMNGMatterControlAdapterInterface` — Pluggable native adapter interface for iOS and Android.
 
 - **Subscription:**

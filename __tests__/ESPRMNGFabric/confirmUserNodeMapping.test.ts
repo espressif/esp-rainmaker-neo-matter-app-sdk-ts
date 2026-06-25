@@ -6,9 +6,7 @@
 
 import { ESPSigV4APIManager } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../src/ESPRMNGFabric";
-import {
-  ConfirmUserNodeMappingRequest,
-} from "../../src/methods/ESPRMNGFabric/ConfirmUserNodeMapping";
+import type { ESPRMNGConfirmUserNodeMappingRequest } from "../../src/types/io/input";
 import "../../src/methods/ESPRMNGFabric/ConfirmUserNodeMapping";
 
 describe("[Unit Test]: ESPRMNGFabric - confirmUserNodeMapping()", () => {
@@ -24,7 +22,7 @@ describe("[Unit Test]: ESPRMNGFabric - confirmUserNodeMapping()", () => {
       subgroups: [],
     });
 
-    const params: ConfirmUserNodeMappingRequest = {
+    const params: ESPRMNGConfirmUserNodeMappingRequest = {
       requestId: "req-1",
     };
 
@@ -54,14 +52,13 @@ describe("[Unit Test]: ESPRMNGFabric - confirmUserNodeMapping()", () => {
       subgroups: [],
     });
 
-    const params: ConfirmUserNodeMappingRequest = {
+    const params: ESPRMNGConfirmUserNodeMappingRequest = {
       requestId: "req-1",
     };
 
     const apiInstance = {
       request: jest.fn().mockResolvedValue({
-        status: "success",
-        description: "confirmed",
+        message: "confirmed",
       }),
     };
 
@@ -77,9 +74,9 @@ describe("[Unit Test]: ESPRMNGFabric - confirmUserNodeMapping()", () => {
       expect.stringContaining(
         "/v1/groups/g1/node-assoc-requests/req-1/confirm"
       ),
-      { capabilities: ["acc"] }
+      {}
     );
-    expect(result.status).toBe("success");
+    expect(result.message).toBe("confirmed");
   });
 });
 

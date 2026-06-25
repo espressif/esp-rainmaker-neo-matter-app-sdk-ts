@@ -5,6 +5,11 @@
  */
 
 import "./GetCSRNonce";
+import "./GetFabricDetails";
+import "./GetNodesWithDetails";
 import "./IssueUserNoC";
+import "./IssueNodeNoC";
 import "./ConfirmUserNodeMapping";
 import "./AddNodeToMatterFabric";
+import "./VerifyNodeAssociation";
+import "./StartCommissioning";

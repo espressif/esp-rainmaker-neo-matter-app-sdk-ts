@@ -1,7 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /// <reference types="jest" />
 
 /*
- * Integration test setup for esp-rainmaker-ng-matter-sdk.
+ * Integration test setup for @espressif/rmng-matter-sdk.
  * Mirrors the ESPRMNG base SDK integration setup but scoped to the published
  * @espressif/rmng-base-sdk package.
  */
@@ -19,7 +25,6 @@ try {
 
 // Jest-wide settings for integration tests
 jest.setTimeout(45000);
-jest.retryTimes(1);
 
 function env(...keys: string[]): string | undefined {
   for (const k of keys) {

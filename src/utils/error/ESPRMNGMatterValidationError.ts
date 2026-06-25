@@ -5,22 +5,19 @@
  */
 
 import { ESPBaseError } from "@espressif/rmng-base-sdk";
+import { MatterErrorLabels } from "../constants";
 import { matterValidationErrorMessages } from "./errorMessages";
-
-const LABEL = "ESPRMNGMatterValidationError";
-const DEFAULT_MESSAGE = "Matter validation error.";
 
 /**
  * Validation error for Matter-specific operations (config, commissioning).
- * Same pattern as Rainmaker Matter SDK's validation error.
  */
 export class ESPRMNGMatterValidationError extends ESPBaseError {
   constructor(code: keyof typeof matterValidationErrorMessages) {
     super(
-      LABEL,
+      MatterErrorLabels.ESPRMNGMatterValidationError,
       code,
       matterValidationErrorMessages,
-      DEFAULT_MESSAGE
+      "Matter validation error."
     );
   }
 }

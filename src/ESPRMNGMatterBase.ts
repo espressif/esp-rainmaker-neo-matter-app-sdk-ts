@@ -7,8 +7,9 @@
 import { ESPRMNGBase, Logger } from "@espressif/rmng-base-sdk";
 import type {
   ESPRMNGMatterBaseConfig,
-  ESPRMNGMatterAdapterInterface,
-} from "./types/input";
+  ESPRMNGMatterCommissioningAdaptorInterface,
+  ESPRMNGMatterLocalDiscoveryAdapterInterface,
+} from "./types/io/input";
 import type { ESPRMNGMatterControlAdapterInterface } from "./services/ESPRMNGMatterTransport/ESPRMNGMatterControlAdapterInterface";
 import { ESPRMNGMatterValidationError } from "./utils/error/ESPRMNGMatterValidationError";
 import {
@@ -18,26 +19,33 @@ import {
   GLOBAL_CHANNEL_ORDER,
   MatterBaseErrorMessages,
 } from "./utils/constants";
-import { MatterSubscriptionChannel } from "./services/ESPRMNGMatterSubscriptionChannel";
-import { buildESPRMNGMatterNode as buildESPRMNGMatterNodeImpl } from "./ESPRMNGMatterNode";
+import {
+  MatterSubscriptionChannel,
+  type ESPRMNGMatterAdapter as ESPRMNGMatterSubscriptionAdapter,
+} from "./services/ESPRMNGMatterSubscriptionChannel";
+import { buildESPRMNGMatterNode as buildESPRMNGMatterNodeImpl } from "./services/ESPRMNGMatterHelpers/BuildMatterNode";
 import type {
   ESPRMNGMatterNodeInput,
   ESPRMNGMatterNodeBuildOptions,
   ESPRMNGMatterNodePayload,
-} from "./types/ESPRMNGMatterNode";
+} from "./types/node";
+import { registerClusterConfig } from "./config/clusterRegistry";
 import { findFabricIdForNode } from "./utils/helpers/matterBase";
 
 const logger = new Logger("ESPRMNGMatterBase");
 
 /**
- * Matter-specific configuration for the ESP Rainmaker NG Matter SDK.
- * Same file structure and pattern as Rainmaker Matter SDK (ESPRMNGMatterBase):
- * adapters and config in types/input, control adapter in services/ESPRMNGMatterTransport.
- * Does not extend ESPRMNGBase (base has private constructor).
+ * Extended base class for configuring and managing the ESP Rainmaker NG Matter SDK.
+ * Extends {@link ESPRMNGBase} with Matter-specific adapter support.
  */
-export class ESPRMNGMatterBase {
-  static ESPRMNGMatterAdapter: ESPRMNGMatterAdapterInterface | null | undefined;
+export class ESPRMNGMatterBase extends ESPRMNGBase {
+  static ESPRMNGMatterCommissioningAdaptor:
+    | ESPRMNGMatterCommissioningAdaptorInterface
+    | null
+    | undefined;
   static ESPRMNGMatterControlAdapter: ESPRMNGMatterControlAdapterInterface | null | undefined;
+  static ESPRMNGMatterSubscriptionAdapter?: ESPRMNGMatterSubscriptionAdapter;
+  static ESPRMNGMatterLocalDiscoveryAdapter?: ESPRMNGMatterLocalDiscoveryAdapterInterface;
   static matterVendorId: string;
   private static matterSubscriptionChannel?: MatterSubscriptionChannel;
 
@@ -50,13 +58,15 @@ export class ESPRMNGMatterBase {
 
   /**
    * Configures the Matter SDK with vendor ID, adapters, and optional subscription adapter.
-   * Delegates base initialization to ESPRMNGBase.init().
+   * Extends the base SDK configuration with Matter-specific adapters.
    *
    * @param config - Matter base config (matterVendorId required; adapters optional).
    * @throws ESPRMNGMatterValidationError when matterVendorId is missing or empty.
    */
   public static configure(config: ESPRMNGMatterBaseConfig): void {
     logger.debug("configure called");
+    super.init(config);
+
     if (!config.matterVendorId || config.matterVendorId.trim() === "") {
       throw new ESPRMNGMatterValidationError(
         MatterValidationErrorCodes.MISSING_MATTER_VENDOR_ID
@@ -64,43 +74,53 @@ export class ESPRMNGMatterBase {
     }
     ESPRMNGMatterBase.matterVendorId = config.matterVendorId;
 
-    if (config.matterAdapter !== undefined) {
-      ESPRMNGMatterBase.ESPRMNGMatterAdapter = config.matterAdapter;
+    const commissioningAdaptor =
+      config.matterCommissioningAdaptor ?? config.matterAdapter;
+    if (commissioningAdaptor !== undefined) {
+      ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor = commissioningAdaptor;
     }
     if (config.matterControlAdapter !== undefined) {
       ESPRMNGMatterBase.ESPRMNGMatterControlAdapter = config.matterControlAdapter;
     }
     if (config.matterSubscriptionAdapter !== undefined) {
+      ESPRMNGMatterBase.ESPRMNGMatterSubscriptionAdapter = config.matterSubscriptionAdapter;
       ESPRMNGMatterBase.matterSubscriptionChannel = new MatterSubscriptionChannel(
         config.matterSubscriptionAdapter,
         (nodeId) => ESPRMNGMatterBase.getFabricIdForNode(nodeId)
       );
     }
+    if (config.matterLocalDiscoveryAdapter !== undefined) {
+      ESPRMNGMatterBase.ESPRMNGMatterLocalDiscoveryAdapter =
+        config.matterLocalDiscoveryAdapter;
+    }
 
-    ESPRMNGBase.init(config);
+    if (config.clusterConfig) {
+      registerClusterConfig(config.clusterConfig);
+    }
   }
 
   /**
-   * Sets or clears the Matter adapter used for CSR generation and commissioning.
+   * Sets or clears the Matter commissioning adaptor used for CSR generation and commissioning.
    *
-   * @param adapter - Matter adapter instance, or null/undefined to clear.
+   * @param adapter - Matter commissioning adaptor instance, or null/undefined to clear.
    */
-  public static setMatterAdapter(
-    adapter: ESPRMNGMatterAdapterInterface | null | undefined
+  public static setMatterCommissioningAdaptor(
+    adapter: ESPRMNGMatterCommissioningAdaptorInterface | null | undefined
   ): void {
-    ESPRMNGMatterBase.ESPRMNGMatterAdapter = adapter;
+    ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor = adapter;
   }
 
   /**
-   * Ensures the Matter adapter is configured and has generateCSR.
-   * Call before commissioning operations that require the adapter.
+   * Ensures the Matter commissioning adaptor is configured and has generateCSR.
+   * Call before commissioning operations that require the adaptor.
    *
-   * @throws Error when adapter is null/undefined or lacks generateCSR.
+   * @throws Error when adaptor is null/undefined or lacks generateCSR.
    */
-  public static requireMatterAdapter(): void {
+  public static requireMatterCommissioningAdaptor(): void {
     if (
-      ESPRMNGMatterBase.ESPRMNGMatterAdapter == null ||
-      typeof ESPRMNGMatterBase.ESPRMNGMatterAdapter.generateCSR !== "function"
+      ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor == null ||
+      typeof ESPRMNGMatterBase.ESPRMNGMatterCommissioningAdaptor.generateCSR !==
+        "function"
     ) {
       throw new Error(MatterAdapterError.NOT_CONFIGURED);
     }
@@ -115,7 +135,7 @@ export class ESPRMNGMatterBase {
    */
   public static async initializeMatterSubscription(): Promise<void> {
     if (!ESPRMNGMatterBase.matterSubscriptionChannel) return;
-    const subscriptionManager = ESPRMNGBase.subscriptionManager;
+    const subscriptionManager = ESPRMNGMatterBase.subscriptionManager;
     if (
       !subscriptionManager
         .getRegisteredChannels()
@@ -137,7 +157,7 @@ export class ESPRMNGMatterBase {
    * @throws Error when user is not logged in or node is not found in any fabric.
    */
   public static async getFabricIdForNode(nodeId: string): Promise<string> {
-    const auth = ESPRMNGBase.getAuthInstance();
+    const auth = ESPRMNGMatterBase.getAuthInstance();
     const user = await auth.getLoggedInUser();
     if (!user) throw new Error(MatterBaseErrorMessages.USER_NOT_LOGGED_IN);
     const { fabrics } = await user.getGroupsAndFabrics();
