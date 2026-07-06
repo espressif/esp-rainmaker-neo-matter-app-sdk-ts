@@ -202,6 +202,33 @@ describe("[Unit Test]: MatterSubscriptionChannel - subscribe", () => {
       "Could not resolve fabric ID for node node-1"
     );
   });
+
+  test("setFabricIdResolver allows late binding", async () => {
+    const channel = new MatterSubscriptionChannel(adapter);
+    const lateResolver = jest.fn().mockResolvedValue("fabric-late");
+    channel.setFabricIdResolver(lateResolver);
+    await channel.initialize();
+    const callback = jest.fn();
+
+    await channel.subscribe(callback, "node-2");
+
+    expect(lateResolver).toHaveBeenCalledWith("node-2");
+    expect(adapter.subscribeToDevice).toHaveBeenCalledWith(
+      "node-2",
+      "fabric-late",
+      expect.any(Function)
+    );
+  });
+
+  test("throws when resolver is missing and setFabricIdResolver was not called", async () => {
+    const channel = new MatterSubscriptionChannel(adapter);
+    await channel.initialize();
+    const callback = jest.fn();
+
+    await expect(channel.subscribe(callback, "node-1")).rejects.toThrow(
+      "Fabric ID resolver not configured"
+    );
+  });
 });
 
 describe("[Unit Test]: MatterSubscriptionChannel - unsubscribe", () => {

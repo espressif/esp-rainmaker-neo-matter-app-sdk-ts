@@ -22,11 +22,11 @@ jest.mock("@espressif/rmng-base-sdk", () => {
 });
 
 import { ESPRMNGMatterNode } from "../../src/ESPRMNGMatterNode";
-import type { ESPRMNGMatterEndpointInterface } from "../../src/types/ESPRMNGMatterNode";
+import type { ESPRMNGMatterEndpointInterface } from "../../src/types/node";
 import "../../src/methods/ESPRMNGMatterNode";
 
 function createTestNode(endpoints: ESPRMNGMatterEndpointInterface[]): ESPRMNGMatterNode {
-  return new ESPRMNGMatterNode({} as any, "test-group", undefined, undefined, {
+  return new ESPRMNGMatterNode({} as any, "test-group", undefined, {
     cdfPayload: {} as any,
     endpoints,
   });

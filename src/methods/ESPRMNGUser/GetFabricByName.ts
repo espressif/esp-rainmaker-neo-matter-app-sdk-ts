@@ -7,6 +7,7 @@
 import { ESPRMNGUser, Logger } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../ESPRMNGFabric";
 import { UserValidationErrorMessages } from "../../utils/constants";
+import { fabricFromGroup } from "../../utils/helpers/fabric";
 
 const logger = new Logger("GetFabricByName");
 
@@ -32,9 +33,19 @@ declare module "@espressif/rmng-base-sdk" {
 
   logger.debug("getFabricByName called", { name });
   const groups = await (this as unknown as ESPRMNGUser).getGroups();
-  const found = groups.find((g) => g.groupName === name) as
-    | ESPRMNGFabric
-    | undefined;
-  logger.debug("getFabricByName completed", found ? "found" : "not found");
-  return found;
+  const found = groups.find((g) => g.groupName === name);
+  if (!found) {
+    logger.debug("getFabricByName completed", "not found");
+    return undefined;
+  }
+  if (found instanceof ESPRMNGFabric) {
+    logger.debug("getFabricByName completed", "found");
+    return found;
+  }
+  logger.debug("getFabricByName completed", "from group");
+  return fabricFromGroup({
+    groupId: found.groupId,
+    groupName: found.groupName,
+    nodeIds: (found as { nodeIds?: string[] }).nodeIds,
+  });
 };

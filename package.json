@@ -1,6 +1,6 @@
 {
   "name": "@espressif/rmng-matter-sdk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ESP Rainmaker NG Matter SDK for TypeScript/JavaScript applications – fabric management, Matter commissioning, and certificate handling built on top of the esp-rainmaker-ng base SDK.",
   "license": "Apache-2.0",
   "author": "Espressif Systems (Shanghai) CO LTD",
@@ -8,24 +8,21 @@
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/esm/index.js",
   "types": "./dist/types/index.d.ts",
-  "repository": {
-    "type": "git",
-    "url": "git+https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-matter-app-sdk-ts.git"
-  },
-  "homepage": "https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-matter-app-sdk-ts#readme",
-  "bugs": {
-    "url": "https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-matter-app-sdk-ts/-/issues"
-  },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf ./dist && rollup -c ./rollup.config.mjs",
+    "build": "rm -rf ./dist && rollup -c ./rollup.config.mjs && npm run build:types",
+    "build:types": "tsc -p tsconfig.json --emitDeclarationOnly --declaration --declarationDir dist/types",
     "format": "prettier --write .",
     "lint": "eslint src __tests__ --ext .ts",
-    "test": "jest --config ./jest.config.js",
+    "test": "jest --config ./jest.config.js --coverage=false",
     "test:coverage": "jest --config ./jest.config.js",
+    "test:integration": "jest --config ./jest.integration.config.js",
     "genDocs": "rm -rf ./docs && typedoc"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "files": [
     "dist/*"
@@ -51,21 +48,24 @@
     "esp-matter-integration"
   ],
   "dependencies": {
-    "@espressif/rmng-base-sdk": "^1.0.2"
+    "@espressif/rmng-base-sdk": "^1.5.0"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^26.0.1",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^15.2.3",
+    "@rollup/plugin-typescript": "^12.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.3.1",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
     "dotenv": "^17.2.2",
+    "eslint": "^8.57.0",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.3.0",
     "jest-junit": "^16.0.0",
     "prettier": "^3.3.3",
-    "rollup": "^4.21.0",
-    "rollup-plugin-typescript2": "^0.36.0",
+    "rollup": "^4.62.0",
     "ts-jest": "^29.4.1",
     "typedoc": "^0.27.6",
     "typescript": "^5.7.3",

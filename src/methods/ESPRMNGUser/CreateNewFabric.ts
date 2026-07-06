@@ -11,7 +11,7 @@ import {
   Logger,
 } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../ESPRMNGFabric";
-import type { ESPRMNGCreateFabricResponse } from "../../types/output";
+import type { ESPRMNGCreateFabricResponse } from "../../types/io/output";
 import {
   CreateNewFabricBodyKeys,
   CREATE_FABRIC_CAPABILITY_MATTER,

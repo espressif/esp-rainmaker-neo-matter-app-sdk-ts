@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import "./getServerClusters";
-import "./getClientClusters";
-import "./hasCluster";
-import "./getEndpointWithCluster";
-import "./setMatterNodeId";
+import "./GetServerClusters";
+import "./GetClientClusters";
+import "./HasCluster";
+import "./GetEndpointWithCluster";
+import "./SetMatterNodeId";
+import "./GetMatterMetadata";

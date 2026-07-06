@@ -9,6 +9,7 @@ export {
   transformMatterToRMNG,
 } from "./MatterSubscriptionChannel";
 export type {
+  ESPRMNGMatterAdapter,
   ESPRMNGMatterSubscriptionAdapter,
-  MatterDeviceUpdate,
-} from "../../types/subscription";
+} from "./MatterSubscriptionChannel";
+export type { MatterDeviceUpdate, FabricIdResolver } from "../../types/subscription";
