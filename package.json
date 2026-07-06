@@ -1,6 +1,6 @@
 {
   "name": "@espressif/rmng-matter-sdk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ESP Rainmaker NG Matter SDK for TypeScript/JavaScript applications – fabric management, Matter commissioning, and certificate handling built on top of the esp-rainmaker-ng base SDK.",
   "license": "Apache-2.0",
   "author": "Espressif Systems (Shanghai) CO LTD",
@@ -8,14 +8,6 @@
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/esm/index.js",
   "types": "./dist/types/index.d.ts",
-  "repository": {
-    "type": "git",
-    "url": "git+https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-matter-app-sdk-ts.git"
-  },
-  "homepage": "https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-matter-app-sdk-ts#readme",
-  "bugs": {
-    "url": "https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-matter-app-sdk-ts/-/issues"
-  },
   "publishConfig": {
     "access": "public"
   },
