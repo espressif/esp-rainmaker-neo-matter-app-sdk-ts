@@ -5,6 +5,9 @@ export default {
   testEnvironment: "node",
   displayName: "@espressif/rmng-matter-sdk",
   testMatch: ["<rootDir>/__tests__/**/*.(spec|test).[jt]s?(x)"],
+  // Real-backend integration tests run only via `npm run test:integration`
+  // (jest.integration.config.js) so the default suite stays hermetic.
+  testPathIgnorePatterns: ["<rootDir>/__tests__/integration/"],
   setupFiles: ["<rootDir>/jest.setup.ts"],
   reporters: [
     "default",

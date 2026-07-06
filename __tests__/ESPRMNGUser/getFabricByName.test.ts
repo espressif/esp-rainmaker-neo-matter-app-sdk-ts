@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ESPRMNGUser } from "@espressif/rmng-base-sdk";
+import { ESPRMNGUser, ESPRMNGGroup } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../src/ESPRMNGFabric";
 import "../../src/methods/ESPRMNGUser/GetFabricByName";
 
@@ -48,6 +48,24 @@ describe("[Unit Test]: ESPRMNGUser - getFabricByName()", () => {
 
     const result = await (user as any).getFabricByName("missing-name");
     expect(result).toBeUndefined();
+  });
+
+  test("should coerce a plain matching group into a fabric", async () => {
+    const user = new (ESPRMNGUser as any)();
+    const group = new ESPRMNGGroup({
+      groupId: "g2",
+      groupName: "Plain Group",
+      nodeIds: [],
+      subgroups: [],
+    });
+
+    (user as any).getGroups = jest.fn().mockResolvedValue([group]);
+
+    const result = await (user as any).getFabricByName("Plain Group");
+
+    expect(result).toBeInstanceOf(ESPRMNGFabric);
+    expect(result.groupId).toBe("g2");
+    expect(result.groupName).toBe("Plain Group");
   });
 });
 

@@ -10,3 +10,5 @@ import "./GetFabricById";
 import "./GetFabricByName";
 import "./GetGroupsAndFabrics";
 import "./PrepareFabricForMatterCommissioning";
+import "./GetNodeDetails";
+import "./EventSubscriptionModel";

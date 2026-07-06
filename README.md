@@ -1,6 +1,6 @@
 # ESP RainMaker Next Generation Matter TypeScript SDK
 
-The `@espressif/rmng-matter-sdk` package extends the [ESP RainMaker Next Generation Base SDK](https://gitlab.espressif.cn:6688/app-frameworks/esp-rmng-app-sdk-ts) with **Matter protocol** support — fabric management, Matter commissioning, certificate handling, and local device control over the Matter transport. Built specifically for React Native applications, it enables seamless integration of Matter-compatible devices into the ESP RainMaker Next Generation ecosystem.
+The `@espressif/rmng-matter-sdk` package extends the ESP RainMaker Next Generation Base SDK with **Matter protocol** support — fabric management, Matter commissioning, certificate handling, and local device control over the Matter transport. Built specifically for React Native applications, it enables seamless integration of Matter-compatible devices into the ESP RainMaker Next Generation ecosystem.
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@ The `@espressif/rmng-matter-sdk` is a TypeScript SDK that adds a comprehensive M
 Before installing the `@espressif/rmng-matter-sdk` package, ensure you meet the following prerequisites:
 
 - **React Native**: Version 0.72.0 or higher
-- **Node.js**: Version 18.0 or higher
+- **Node.js**: Version 20 or higher (see `.nvmrc`)
 - **TypeScript**: Version 5.0 or higher (recommended)
 - **iOS**: iOS 16.4 or higher (Matter framework requirement)
 - **Android**: API level 27 (Android 8.1) or higher with Google Play Services for Matter
@@ -71,9 +71,9 @@ Matter local control is provided by your application via the `ESPRMNGMatterContr
 
 For building and testing:
 
-- **Build**: `rollup`, `rollup-plugin-typescript2`, `@rollup/plugin-*`, `typescript`
+- **Build**: `rollup`, `@rollup/plugin-typescript`, `@rollup/plugin-*`, `typescript`
 - **Tests**: `jest`, `ts-jest`, `jest-junit`, `dotenv`
-- **Lint/Format**: `prettier`
+- **Lint/Format**: `eslint`, `prettier`
 - **Docs**: `typedoc`
 
 ## Installation
@@ -208,54 +208,68 @@ const manageFabrics = async () => {
 
 ### Matter Commissioning
 
+The SDK exposes three distinct cloud flows aligned with `VerifyRequest` in the RMNG swagger.
+
+#### Flow A — Pure Matter device (device NOC + confirm)
+
 ```typescript
-const commissionDevice = async (fabric: ESPRMNGFabric) => {
-  try {
-    // Option A: Full attestation-based flow (preferred)
-    const response = await fabric.addNodeToMatterFabric({
-      requestId: "your-request-id",
-      nocsrElements: nocsrElementsBase64,
-      attestationChallenge: challengeBase64,
-      attestationSignature: signatureBase64,
-    });
-    console.log("NOC issued:", response.noc, "Matter Node ID:", response.matter_node_id);
+const commissionPureMatterDevice = async (fabric: ESPRMNGFabric) => {
+  const { request_id } = await fabric.initiateNodeAssociation();
 
-    // Option B: Legacy CSR-only flow
-    const nocResponse = await fabric.issueUserNoC(csrBase64);
-    console.log("NOC issued:", nocResponse.noc);
+  const verifyResponse = await fabric.addNodeToMatterFabric({
+    requestId: request_id,
+    nocsrElements: nocsrElementsHex,
+    attestationChallenge: attestationChallengeHex,
+    attestationSignature: attestationSignatureHex,
+  });
+  console.log("Device NOC:", verifyResponse.noc);
+  console.log("Matter node ID:", verifyResponse.matter_node_id);
+  console.log("RMNG node ID:", verifyResponse.node_id);
 
-    // Confirm the user-node mapping after commissioning
-    const confirmResponse = await fabric.confirmUserNodeMapping({
-      requestId: "your-request-id",
-    });
-    console.log("Commissioning confirmed");
-  } catch (error) {
-    console.error("Commissioning failed:", error);
-  }
+  await fabric.confirmUserNodeMapping({ requestId: request_id });
 };
 ```
+
+#### Flow B — RainMaker device on a Matter group (no NOC)
+
+```typescript
+const addRainMakerNodeToMatterGroup = async (fabric: ESPRMNGFabric) => {
+  const { request_id } = await fabric.initiateNodeAssociation();
+
+  await fabric.verifyNodeAssociation({
+    requestId: request_id,
+    challengeResponse: signedChallengeHex,
+    nodeId: "MySmartLight01",
+  });
+};
+```
+
+#### Flow C — User joins fabric (controller NOC)
+
+```typescript
+const joinFabricAsUser = async (fabric: ESPRMNGFabric, csrPem: string) => {
+  const userNoc = await fabric.issueUserNoC({ csr: csrPem });
+  console.log("User NOC:", userNoc.noc, "Matter user ID:", userNoc.matter_user_id);
+};
+```
+
+> `getCSRNonce()` is a **deprecated** alias for `initiateNodeAssociation()` — prefer `initiateNodeAssociation()`.
 
 ### Matter Node Control
 
 ```typescript
-import {
-  ESPRMNGMatterBase,
-  ESPRMNGMatterLocalTransport,
-} from "@espressif/rmng-matter-sdk";
+import { ESPRMNGMatterBase } from "@espressif/rmng-matter-sdk";
 
-const controlMatterDevice = async (matterNodeId: string) => {
-  // Access the native control adapter (set during configure)
+const controlMatterDevice = async (matterNodeId: string, endpoint = 1) => {
   const controlAdapter = ESPRMNGMatterBase.ESPRMNGMatterControlAdapter;
   if (!controlAdapter) {
     console.error("Matter control adapter not configured");
     return;
   }
 
-  // Create a local transport for a Matter node and endpoint ID (default 1)
-  const transport = new ESPRMNGMatterLocalTransport(matterNodeId, 1);
-  // Use setDeviceParam/getDeviceParams for RMNG-style param operations
+  // Local control goes through the native adapter (read / write / invoke).
+  await controlAdapter.invoke(matterNodeId, endpoint, 0x6, 0x1);
 
-  // Build a node payload from RMNG node or shadow data (identifier and groupId required)
   const matterNodePayload = ESPRMNGMatterBase.buildESPRMNGMatterNode(rmngNode, {
     identifier: "your-adapter-identifier",
     groupId: "your-group-id",
@@ -292,19 +306,29 @@ The ESP RainMaker Next Generation Matter SDK follows a layered architecture that
 
 ```
 src
-├── ESPRMNGFabric.ts
-├── ESPRMNGMatterBase.ts
-├── ESPRMNGMatterNode.ts
-├── index.ts
-├── methods
-│   ├── ESPRMNGFabric (AddNodeToMatterFabric, ConfirmUserNodeMapping, GetCSRNonce, IssueUserNoC)
-│   ├── ESPRMNGMatterNode (buildESPRMNGMatterNode, getConnectivityFromShadow, hasCluster, etc.)
-│   └── ESPRMNGUser (CreateNewFabric, GetFabricById, GetFabricByName, GetGroupsAndFabrics, PrepareFabricForMatterCommissioning)
+├── ESPRMNGMatterBase.ts                 — static config/lifecycle (extends ESPRMNGBase)
+├── ESPRMNGFabric.ts                     — Matter fabric (extends ESPRMNGGroup)
+├── ESPRMNGMatterNode.ts                 — Matter-aware node
+├── ESPRMNGMatterDevice.ts               — Matter device
+├── ESPRMNGMatterDeviceParam.ts          — Matter device param (read/write)
+├── ESPRMNGMatterCommissioningRequest.ts — commissioning result model
+├── index.ts                             — public barrel (also re-exports rmng-base-sdk)
+├── config/                              — cluster registry + cluster types
+├── methods/                             — prototype augmentations per class
+│   ├── ESPRMNGFabric/                   — commissioning + certificate flow
+│   ├── ESPRMNGGroup/                    — ConvertToFabric
+│   ├── ESPRMNGMatterCommissioningRequest/
+│   ├── ESPRMNGMatterDevice/ · ESPRMNGMatterDeviceParam/
+│   ├── ESPRMNGMatterNode/               — cluster/endpoint/metadata accessors
+│   ├── ESPRMNGService/
+│   └── ESPRMNGUser/                     — fabric/group queries + EventSubscriptionModel
 ├── services
-│   ├── ESPRMNGMatterSubscriptionChannel (MatterSubscriptionChannel)
-│   └── ESPRMNGMatterTransport (ESPRMNGMatterControlAdapterInterface, ESPRMNGMatterLocalTransport)
-├── types (input, output, matter, subscription, ESPRMNGMatterNode)
-└── utils (constants, error, helpers)
+│   ├── ESPRMNGMatterHelpers/            — node/group transforms + registry
+│   ├── ESPRMNGMatterSubscriptionChannel/ — live attribute subscription channel
+│   └── ESPRMNGMatterTransport/          — control-adapter interface
+├── storage/                             — node + local-metadata persistence
+├── types/                               — io, node, fabric, param, subscription
+└── utils/                               — constants, error, helpers, node utilities
 ```
 
 ### Component Hierarchy
@@ -315,24 +339,26 @@ src
 │   ├── configure(config)              — Initializes Matter + base SDK
 │   ├── initializeMatterSubscription() — Registers Matter channel with subscription manager
 │   ├── buildESPRMNGMatterNode()        — Builds node payload from shadow data
-│   ├── setMatterAdapter() / requireMatterAdapter() / getMatterSubscriptionChannel()
-│   ├── ESPRMNGMatterAdapter            — Native Matter adapter (commissioning)
-│   ├── ESPRMNGMatterControlAdapter    — Native Matter control adapter (read/write)
+│   ├── setMatterCommissioningAdaptor() / requireMatterCommissioningAdaptor() / getMatterSubscriptionChannel()
+│   ├── ESPRMNGMatterCommissioningAdaptor — Native Matter adapter (commissioning)
+│   ├── ESPRMNGMatterControlAdapter       — Native Matter control adapter (read/write)
 │   └── getFabricIdForNode()            — Resolves fabric for a node
 │
 ├── ESPRMNGFabric (extends ESPRMNGGroup)
-│   ├── addNodeToMatterFabric()        — Attestation-based NOC issuance
-│   ├── issueUserNoC()                 — Legacy CSR-based NOC issuance
-│   ├── confirmUserNodeMapping()       — Confirms commissioning
-│   └── getCSRNonce()                  — Generates CSR nonce
+│   ├── initiateNodeAssociation()      — POST node-assoc-requests (InitiateResponse)
+│   ├── getCSRNonce()                  — Deprecated alias for initiateNodeAssociation()
+│   ├── verifyNodeAssociation()        — challenge_response verify (RainMaker on Matter group)
+│   ├── addNodeToMatterFabric()        — nocsr_elements verify (device NOC)
+│   ├── issueUserNoC()                 — User/controller NOC (POST matter-nocs)
+│   └── confirmUserNodeMapping()       — Finalize nocsr_elements commissioning
 │
 ├── ESPRMNGMatterNode
 │   ├── hasCluster() / getEndpointWithCluster()
 │   ├── getServerClusters() / getClientClusters()
 │   └── setMatterNodeId()
 │
-├── ESPRMNGMatterLocalTransport (matterNodeId, endpoint?)
-│   └── setDeviceParam() / getDeviceParams() — Uses ESPRMNGMatterControlAdapterInterface (native bridge)
+├── ESPRMNGMatterDeviceParam
+│   └── setValue() / getValue() — Uses ESPRMNGMatterControlAdapter (native bridge)
 │
 ├── MatterSubscriptionChannel
 │   └── transformMatterToRMNG()       — Converts Matter updates to base SDK format
@@ -346,17 +372,17 @@ src
 
 ### Core Components
 
-- **ESPRMNGMatterBase**: Static class — `configure()` initializes both the Matter layer and the base SDK (`ESPRMNGBase.init()`). Holds references to native adapters and the Matter subscription channel. Also provides `setMatterAdapter()`, `requireMatterAdapter()`, and `getMatterSubscriptionChannel()`.
+- **ESPRMNGMatterBase**: Static class — `configure()` initializes both the Matter layer and the base SDK (`ESPRMNGBase.init()`). Holds references to native adapters and the Matter subscription channel. Also provides `setMatterCommissioningAdaptor()`, `requireMatterCommissioningAdaptor()`, and `getMatterSubscriptionChannel()`.
 - **ESPRMNGFabric**: Extends `ESPRMNGGroup` with optional `fabricDetails` for Matter-specific metadata. Can be constructed directly from a `groupId` or retrieved via user methods.
 - **ESPRMNGMatterNode**: Matter-aware node with endpoint/cluster accessors. Built from shadow data via `buildESPRMNGMatterNode()`.
-- **ESPRMNGMatterLocalTransport**: Implements `ESPTransportInterface` — constructor `(matterNodeId, endpoint?)` where endpoint defaults to 1. Delegates to `ESPRMNGMatterControlAdapterInterface` via `setDeviceParam()` and `getDeviceParams()` for direct Matter device communication.
+- **ESPRMNGMatterDeviceParam**: Cluster-aware param with `setValue()` / `getValue()` — delegates to `ESPRMNGMatterControlAdapter` configured on `ESPRMNGMatterBase`.
 - **MatterSubscriptionChannel**: Receives native Matter attribute updates, transforms them via `transformMatterToRMNG()`, and dispatches through the base SDK's subscription manager.
 
 ### Key Interfaces & Types
 
 - `ESPRMNGMatterBaseConfig`: SDK configuration — extends base config with `matterVendorId`, `matterAdapter`, `matterControlAdapter`, `matterSubscriptionAdapter`
 - `ESPRMNGMatterControlAdapterInterface`: Native adapter for Matter local control (iOS/Android)
-- `ESPRMNGMatterAdapterInterface`: Native adapter for Matter commissioning (CSR generation, etc.)
+- `ESPRMNGMatterCommissioningAdaptorInterface`: Native adapter for Matter commissioning (CSR generation, etc.)
 - `ESPRMNGMatterControlResult`: Result type for Matter control operations
 - `ESPRMNGMatterAttributeReadResult`: Result type for Matter attribute reads
 - `ESPRMNGMatterSubscriptionAdapter`: Subscription adapter for native Matter attribute updates
@@ -364,6 +390,18 @@ src
 - `ESPRMNGMatterCapabilityResponse`: Fabric capability details (fabric_id, root_ca, ipk, group_cat_id_admin, group_cat_id_operate)
 
 ## API Documentation
+
+### Matter cloud REST APIs
+
+| SDK method | HTTP | Path | Swagger schema |
+|------------|------|------|----------------|
+| `createNewFabric(name)` | POST | `/v1/groups` | `CreateGroupRequest` → `CreateGroupResponse` |
+| `getGroups()` | GET | `/v1/groups` | `ListGroupsResponse` |
+| `initiateNodeAssociation()` | POST | `/v1/groups/{groupId}/node-assoc-requests` | `InitiateResponse` |
+| `verifyNodeAssociation(params)` | POST | `.../node-assoc-requests/{requestId}/verify` | `VerifyRequest` (method 1) |
+| `addNodeToMatterFabric(params)` | POST | `.../node-assoc-requests/{requestId}/verify` | `VerifyRequest` (method 2) |
+| `confirmUserNodeMapping(params)` | POST | `.../node-assoc-requests/{requestId}/confirm` | optional `capabilities` |
+| `issueUserNoC(request)` | POST | `/v1/groups/{groupId}/matter-nocs` | `MatterNOCRequest` → `MatterNOCResponse` |
 
 Comprehensive API documentation is available for all public classes, interfaces, and methods in the SDK.
 
@@ -425,6 +463,12 @@ npm run test:coverage
 
 ### Linting & Formatting
 
+Lint with ESLint:
+
+```bash
+npm run lint
+```
+
 Format code with Prettier:
 
 ```bash
@@ -444,7 +488,6 @@ We welcome contributions! Please see our contributing guidelines for more inform
 ## Resources
 
 - [Changelog](CHANGELOG.md)
-- [README Validation Report](README_VALIDATION.md)
 
 ## License
 

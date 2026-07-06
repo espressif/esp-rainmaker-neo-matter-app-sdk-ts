@@ -5,7 +5,8 @@
  */
 
 import { ESPRMNGGroup } from "@espressif/rmng-base-sdk";
-import type { ESPRMNGMatterCapabilityResponse } from "./types/output";
+import type { ESPRMNGMatterCapabilityResponse } from "./types/io/output";
+import type { ESPRMNGFabricInterface } from "./types/fabric";
 
 /**
  * Represents a Matter-capable fabric backed by an RMNG group.
@@ -16,19 +17,14 @@ import type { ESPRMNGMatterCapabilityResponse } from "./types/output";
  * All group behavior remains the same; the only addition is the
  * fabricDetails property for Matter-specific metadata.
  */
-export class ESPRMNGFabric extends ESPRMNGGroup {
+export class ESPRMNGFabric extends ESPRMNGGroup implements ESPRMNGFabricInterface {
   /**
    * Optional Matter fabric capability details for this fabric.
    */
   public readonly fabricDetails?: ESPRMNGMatterCapabilityResponse;
 
   constructor(
-    groupData: {
-      groupId: string;
-      groupName: string;
-      nodeIds?: string[];
-      subgroups?: any[];
-    },
+    groupData: ConstructorParameters<typeof ESPRMNGGroup>[0],
     fabricDetails?: ESPRMNGMatterCapabilityResponse
   ) {
     super(groupData);

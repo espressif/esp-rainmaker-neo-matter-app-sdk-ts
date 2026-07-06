@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import "./ESPRMNGUser";
+import "./ESPRMNGGroup";
+import "./ESPRMNGFabric";
+import "./ESPRMNGMatterCommissioningRequest";
+import "./ESPRMNGMatterDevice";
+import "./ESPRMNGMatterDeviceParam";
+import "./ESPRMNGService";
+import "./ESPRMNGMatterNode";

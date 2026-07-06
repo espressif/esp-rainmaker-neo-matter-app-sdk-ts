@@ -5,23 +5,14 @@
  */
 
 import { ESPRMNGFabric } from "../../ESPRMNGFabric";
-import { ESPSigV4APIManager, APIPathV1, Logger } from "@espressif/rmng-base-sdk";
-import type { VerifyMatterResponse } from "../../types/output";
-import {
-  FabricValidationErrorMessages,
-  AddNodeToMatterFabricBodyKeys,
-} from "../../utils/constants";
+import { Logger } from "@espressif/rmng-base-sdk";
+import type { VerifyMatterResponse } from "../../types/io/output";
+import type { ESPRMNGAddNodeToMatterFabricRequest } from "../../types/io/input";
+import { FabricValidationErrorMessages } from "../../utils/constants";
 import { getGroupIdOrThrow } from "../../utils/helpers/fabric";
+import { postAddNodeToMatterFabric } from "../../services/ESPRMNGMatterHelpers/CommissioningRequestHelpers";
 
 const logger = new Logger("AddNodeToMatterFabric");
-
-export interface AddNodeToMatterFabricRequest {
-  requestId: string;
-  nocsrElements: string;
-  attestationChallenge: string;
-  attestationSignature: string;
-  nodeId?: string;
-}
 
 declare module "../../ESPRMNGFabric" {
   interface ESPRMNGFabric {
@@ -31,49 +22,24 @@ declare module "../../ESPRMNGFabric" {
      * with nocsr_elements. On success returns VerifyMatterResponse (noc, matter_node_id).
      *
      * @param params - Request with requestId, nocsrElements, attestationChallenge, attestationSignature, optional nodeId.
-     * @returns Promise resolving to VerifyMatterResponse (noc, matter_node_id).
+     * @returns Promise resolving to VerifyMatterResponse (noc, matter_node_id, node_id).
      */
     addNodeToMatterFabric(
-      params: AddNodeToMatterFabricRequest
+      params: ESPRMNGAddNodeToMatterFabricRequest
     ): Promise<VerifyMatterResponse>;
   }
 }
 
 ESPRMNGFabric.prototype.addNodeToMatterFabric = async function (
-  params: AddNodeToMatterFabricRequest
+  params: ESPRMNGAddNodeToMatterFabricRequest
 ): Promise<VerifyMatterResponse> {
-  const groupId = getGroupIdOrThrow(
+  getGroupIdOrThrow(
     this as unknown as { groupId?: string },
     FabricValidationErrorMessages.GROUP_ID_REQUIRED_ADD_NODE
   );
 
-  if (
-    !params.requestId ||
-    !params.nocsrElements ||
-    !params.attestationChallenge ||
-    !params.attestationSignature
-  ) {
-    throw new Error(
-      FabricValidationErrorMessages.REQUEST_ID_NOCSR_ATTESTATION_REQUIRED
-    );
-  }
-
-  const body: Record<string, string> = {
-    [AddNodeToMatterFabricBodyKeys.NOCSR_ELEMENTS]: params.nocsrElements,
-    [AddNodeToMatterFabricBodyKeys.ATTESTATION_CHALLENGE]:
-      params.attestationChallenge,
-    [AddNodeToMatterFabricBodyKeys.ATTESTATION_SIGNATURE]:
-      params.attestationSignature,
-  };
-
-  if (params.nodeId) {
-    body[AddNodeToMatterFabricBodyKeys.NODE_ID] = params.nodeId;
-  }
-
-  const path = APIPathV1.groupNodeAssocVerify(groupId, params.requestId);
-  logger.debug("addNodeToMatterFabric called", { path });
-  const api = ESPSigV4APIManager.getInstance();
-  const response = await api.request<VerifyMatterResponse>("POST", path, body);
+  logger.debug("addNodeToMatterFabric called", { requestId: params.requestId });
+  const response = await postAddNodeToMatterFabric(this, params);
   logger.debug("addNodeToMatterFabric completed");
   return response;
 };

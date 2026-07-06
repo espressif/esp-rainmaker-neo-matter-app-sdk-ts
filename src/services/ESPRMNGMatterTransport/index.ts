@@ -4,8 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export { ESPRMNGMatterLocalTransport } from "./ESPRMNGMatterLocalTransport";
-
+// Matter control adapter interface (for native implementations)
 export {
   ESPRMNGMatterControlAdapterInterface,
   ESPRMNGMatterControlResult,
