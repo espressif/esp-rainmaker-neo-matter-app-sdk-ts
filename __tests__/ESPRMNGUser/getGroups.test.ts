@@ -8,7 +8,6 @@ import {
   ESPRMNGUser,
   ESPSigV4APIManager,
   ESPRMNGGroup,
-  ESPRMNGSubgroup,
   ESPRMNGStorage,
 } from "@espressif/rmng-base-sdk";
 import { ESPRMNGFabric } from "../../src/ESPRMNGFabric";
@@ -81,7 +80,8 @@ describe("[Unit Test]: ESPRMNGUser - getGroups()", () => {
     expect(groups).toHaveLength(2);
     expect(groups[0]).toBeInstanceOf(ESPRMNGGroup);
     expect(groups[0].groupId).toBe("g1");
-    expect(groups[0].subgroups[0]).toBeInstanceOf(ESPRMNGSubgroup);
+    expect(groups[0].subgroups[0]).toBeInstanceOf(ESPRMNGGroup);
+    expect(groups[0].subgroups[0].parentId).toBe("g1");
 
     expect(groups[1]).toBeInstanceOf(ESPRMNGFabric);
     expect(groups[1].groupId).toBe("g2");

@@ -1,4 +1,4 @@
-import typescript from "rollup-plugin-typescript2";
+import typescript from "@rollup/plugin-typescript";
 import resolve from "@rollup/plugin-node-resolve";
 import commonjs from "@rollup/plugin-commonjs";
 import json from "@rollup/plugin-json";
@@ -6,6 +6,16 @@ import { defineConfig } from "rollup";
 
 // Do not bundle the base SDK; it is a peer dependency
 const external = ["@espressif/rmng-base-sdk"];
+
+const buildPlugins = () => [
+  resolve({ preferBuiltins: true, extensions: [".js", ".ts"] }),
+  commonjs(),
+  json(),
+  typescript({
+    tsconfig: "tsconfig.json",
+    declaration: false,
+  }),
+];
 
 const esmConfig = defineConfig({
   input: "src/index.ts",
@@ -18,18 +28,7 @@ const esmConfig = defineConfig({
     entryFileNames: "[name].js",
   },
   external,
-  plugins: [
-    resolve({ preferBuiltins: true, extensions: [".js", ".ts"] }),
-    commonjs(),
-    json(),
-    typescript({
-      tsconfig: "tsconfig.json",
-      tsconfigOverride: {
-        compilerOptions: { declaration: false, declarationMap: false },
-      },
-      clean: true,
-    }),
-  ],
+  plugins: buildPlugins(),
 });
 
 const cjsConfig = defineConfig({
@@ -44,21 +43,7 @@ const cjsConfig = defineConfig({
     exports: "named",
   },
   external,
-  plugins: [
-    resolve({ preferBuiltins: true, extensions: [".js", ".ts"] }),
-    commonjs(),
-    json(),
-    typescript({
-      tsconfig: "tsconfig.json",
-      tsconfigOverride: {
-        compilerOptions: {
-          declaration: true,
-          declarationDir: "dist/types",
-        },
-      },
-      useTsconfigDeclarationDir: true,
-    }),
-  ],
+  plugins: buildPlugins(),
 });
 
 export default [esmConfig, cjsConfig];

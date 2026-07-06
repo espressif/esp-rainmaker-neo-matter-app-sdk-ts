@@ -4,8 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export * from "./input";
-export * from "./output";
-export * from "./matter";
-export * from "./subscription";
-export * from "./ESPRMNGMatterNode";
+export * from "./fabric";
+export * from "./node";
+export * from "./node/api";
+export * from "./io";
+export * from "./param";
+export {
+  ESPRMNGMatterEventType,
+  type ESPRMNGMatterLocalDiscoveryEventData,
+  type ESPRMNGMatterLocalTransportMetadata,
+  type MatterDeviceUpdate,
+  type FabricIdResolver,
+} from "./subscription";

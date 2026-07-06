@@ -7,5 +7,10 @@
   ],
   "out": "docs",
   "excludePrivate": true,
-  "excludeNotDocumented": false
+  "excludeNotDocumented": false,
+  "name": "ESP RainMaker NG Matter SDK",
+  "readme": "README.md",
+  "theme": "default",
+  "categorizeByGroup": true,
+  "sort": ["source-order"]
 }

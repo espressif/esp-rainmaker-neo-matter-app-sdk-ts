@@ -5,21 +5,18 @@
  */
 
 import { ESPRMNGFabric } from "../../ESPRMNGFabric";
-import { ESPSigV4APIManager, Logger } from "@espressif/rmng-base-sdk";
-import type { SuccessResponse } from "@espressif/rmng-base-sdk";
 import {
-  MatterAPIPath,
+  Logger,
+  type SuccessResponse,
+} from "@espressif/rmng-base-sdk";
+import type { ESPRMNGConfirmUserNodeMappingRequest } from "../../types/io/input";
+import {
   FabricValidationErrorMessages,
-  DEFAULT_CONFIRM_CAPABILITY,
 } from "../../utils/constants";
 import { getGroupIdOrThrow } from "../../utils/helpers/fabric";
+import { postConfirmUserNodeMapping } from "../../services/ESPRMNGMatterHelpers/CommissioningRequestHelpers";
 
 const logger = new Logger("ConfirmUserNodeMapping");
-
-export interface ConfirmUserNodeMappingRequest {
-  requestId: string;
-  capabilities?: string[];
-}
 
 declare module "../../ESPRMNGFabric" {
   interface ESPRMNGFabric {
@@ -27,34 +24,25 @@ declare module "../../ESPRMNGFabric" {
      * Confirms the user-node mapping for a node association request.
      * Calls POST /v1/groups/{groupId}/node-assoc-requests/{requestId}/confirm.
      *
-     * @param params - Request with requestId and optional capabilities (defaults to ["acc"]).
+     * @param params - Request with requestId and optional capabilities (empty body when omitted).
      * @returns Promise resolving to SuccessResponse.
      */
     confirmUserNodeMapping(
-      params: ConfirmUserNodeMappingRequest
+      params: ESPRMNGConfirmUserNodeMappingRequest
     ): Promise<SuccessResponse>;
   }
 }
 
 ESPRMNGFabric.prototype.confirmUserNodeMapping = async function (
-  params: ConfirmUserNodeMappingRequest
+  params: ESPRMNGConfirmUserNodeMappingRequest
 ): Promise<SuccessResponse> {
-  const groupId = getGroupIdOrThrow(
+  getGroupIdOrThrow(
     this as unknown as { groupId?: string },
     FabricValidationErrorMessages.GROUP_ID_REQUIRED_CONFIRM_MAPPING
   );
 
-  if (!params.requestId) {
-    throw new Error(FabricValidationErrorMessages.REQUEST_ID_REQUIRED);
-  }
-
-  const path = MatterAPIPath.groupNodeAssocConfirm(groupId, params.requestId);
-  const body = {
-    capabilities: params.capabilities ?? [DEFAULT_CONFIRM_CAPABILITY],
-  };
-  logger.debug("confirmUserNodeMapping called", { path });
-  const api = ESPSigV4APIManager.getInstance();
-  const response = await api.request<SuccessResponse>("POST", path, body);
+  logger.debug("confirmUserNodeMapping called", { requestId: params.requestId });
+  const response = await postConfirmUserNodeMapping(this, params);
   logger.debug("confirmUserNodeMapping completed");
   return response;
 };

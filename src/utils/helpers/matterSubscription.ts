@@ -50,7 +50,12 @@ const CLUSTER_ATTRIBUTE_MAP: Record<number, Record<number, AttributeMapEntry>> =
     },
     [MatterAttributeId.COLOR_TEMPERATURE_MIREDS]: {
       param: RMNG_PARAMS.CCT,
-      transform: (v) => (typeof v === "number" ? v : 0),
+      // Device reports ColorTemperatureMireds; the UI slider works in Kelvin.
+      // Kelvin = 1_000_000 / mireds (reciprocal), so live reports land in the
+      // slider's Kelvin domain instead of clamping to its minimum. Guard against
+      // 0 / non-numeric (mireds is 1..65279 per spec; 0 would divide-by-zero).
+      transform: (v) =>
+        typeof v === "number" && v > 0 ? Math.round(1_000_000 / v) : 0,
     },
   },
   [MatterClusterId.TEMPERATURE_MEASUREMENT]: {

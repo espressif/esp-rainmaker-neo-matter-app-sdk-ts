@@ -11,6 +11,8 @@ import {
   fabricFromGroup,
   createLightweightFabric,
 } from "../../utils/helpers/fabric";
+import { registerMatterNodes } from "../../services/ESPRMNGMatterHelpers/MatterNodeRegistry";
+import { buildMatterStubsFromNodeDetails } from "../../services/ESPRMNGMatterHelpers/TransformMatterNodeDetails";
 
 const logger = new Logger("GetFabricById");
 
@@ -42,6 +44,7 @@ declare module "@espressif/rmng-base-sdk" {
     const found = all.find((g) => g.groupId === groupId);
     if (found) {
       if (found instanceof ESPRMNGFabric) {
+        registerMatterNodes(buildMatterStubsFromNodeDetails(found));
         logger.debug("getFabricById completed", "from cache");
         return found;
       }

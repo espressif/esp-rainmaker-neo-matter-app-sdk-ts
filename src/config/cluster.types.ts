@@ -1,0 +1,56 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/** One selectable option produced by a cluster param resolver. */
+export interface ClusterParamOption {
+  value: string;
+  label: string;
+  rawMode: number;
+}
+
+/** Resolver hooks for Matter attribute ↔ UI param conversion. */
+export interface ClusterParamResolver {
+  decodeOptions: (supportedModes: unknown) => ClusterParamOption[];
+  decodeValue: (rawValue: unknown, rawModes?: Record<string, number>) => string;
+  encodeValue: (
+    uiValue: string,
+    rawModes?: Record<string, number>
+  ) => number | Record<string, unknown> | null;
+}
+
+/** Declarative param definition inside a cluster registry entry. */
+export interface ClusterParamDefinition {
+  name: string;
+  type: string;
+  valueAttribute: number;
+  optionsAttribute: number;
+  uiType: string;
+  dataType: string;
+  resolver: ClusterParamResolver;
+  /** RMNG param properties; defaults to read+write on server clusters. */
+  properties?: string[];
+  /** UI control bounds and display hints merged into param `bounds`. */
+  meta?: Record<string, unknown>;
+  /** When true, {@link ESPRMNGMatterDeviceParam.setValue} invokes a Matter command instead of writing an attribute. */
+  writeAsCommand?: boolean;
+  /** Matter command id for one-shot invoke params. */
+  matterCommandId?: number;
+}
+
+/** Registry entry for a Matter cluster that compiles to UI params. */
+export interface ClusterRegistryEntry {
+  clusterId: number;
+  name: string;
+  params: ClusterParamDefinition[];
+  /** Used when options attribute is not yet available in node params. */
+  defaultOptions?: ClusterParamOption[];
+}
+
+/** App-provided cluster registry keyed by hex cluster id (e.g. `"0x6"`). */
+export type ClusterConfigMap = Record<string, ClusterRegistryEntry>;
+
+/** Placeholder UI value when a cluster value cannot be resolved yet. */
+export const MATTER_PARAM_VALUE_UNKNOWN = "unknown";
