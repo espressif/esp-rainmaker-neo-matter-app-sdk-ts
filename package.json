@@ -1,38 +1,56 @@
 {
-  "name": "@espressif/rmng-matter-sdk",
-  "version": "1.1.0",
-  "description": "ESP Rainmaker NG Matter SDK for TypeScript/JavaScript applications – fabric management, Matter commissioning, and certificate handling built on top of the esp-rainmaker-ng base SDK.",
+  "name": "@espressif/rainmaker-neo-matter-sdk",
+  "version": "1.0.0",
+  "description": "ESP RainMaker Neo Matter SDK for TypeScript/JavaScript applications – fabric management, Matter commissioning, and certificate handling built on top of the RainMaker Neo base SDK.",
   "license": "Apache-2.0",
   "author": "Espressif Systems (Shanghai) CO LTD",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/espressif/esp-rainmaker-neo-matter-app-sdk-ts.git"
+  },
+  "homepage": "https://github.com/espressif/esp-rainmaker-neo-matter-app-sdk-ts#readme",
+  "bugs": {
+    "url": "https://github.com/espressif/esp-rainmaker-neo-matter-app-sdk-ts/issues"
+  },
   "type": "module",
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/esm/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.cjs",
+      "types": "./dist/types/index.d.ts"
+    }
+  },
   "types": "./dist/types/index.d.ts",
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf ./dist && rollup -c ./rollup.config.mjs && npm run build:types",
-    "build:types": "tsc -p tsconfig.json --emitDeclarationOnly --declaration --declarationDir dist/types",
+    "build": "rm -rf ./dist && rollup -c ./rollup.config.mjs",
     "format": "prettier --write .",
-    "lint": "eslint src __tests__ --ext .ts",
-    "test": "jest --config ./jest.config.js --coverage=false",
-    "test:coverage": "jest --config ./jest.config.js",
-    "test:integration": "jest --config ./jest.integration.config.js",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "jest --selectProjects unit",
+    "test:coverage": "jest --selectProjects unit --coverage",
+    "test:integration": "jest --selectProjects integration",
     "genDocs": "rm -rf ./docs && typedoc"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.0.0",
+    "npm": ">=8.0.0"
   },
   "files": [
-    "dist/*"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "keywords": [
     "esp",
     "esp-rainmaker",
-    "esp-rainmaker-ng-sdk",
-    "esp-rainmaker-ng-matter-sdk",
-    "esp-rmng",
+    "esp-rainmaker-neo-sdk",
+    "esp-rainmaker-neo-matter-sdk",
+    "esp-rmneo",
     "matter",
     "matter-protocol",
     "matter-fabric",
@@ -48,27 +66,29 @@
     "esp-matter-integration"
   ],
   "dependencies": {
-    "@espressif/rmng-base-sdk": "^1.5.0"
+    "@espressif/rainmaker-neo-base-sdk": "^1.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@rollup/plugin-commonjs": "^26.0.1",
     "@rollup/plugin-json": "^6.1.0",
     "@rollup/plugin-node-resolve": "^15.2.3",
-    "@rollup/plugin-typescript": "^12.0.0",
+    "@rollup/plugin-typescript": "^12.3.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.3.1",
-    "@typescript-eslint/eslint-plugin": "^7.0.0",
-    "@typescript-eslint/parser": "^7.0.0",
     "dotenv": "^17.2.2",
-    "eslint": "^8.57.0",
+    "eslint": "^10.10.0",
+    "globals": "^17.12.0",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.3.0",
     "jest-junit": "^16.0.0",
     "prettier": "^3.3.3",
     "rollup": "^4.62.0",
     "ts-jest": "^29.4.1",
-    "typedoc": "^0.27.6",
+    "tslib": "^2.8.1",
+    "typedoc": "^0.28.20",
     "typescript": "^5.7.3",
+    "typescript-eslint": "^8.70.0",
     "whatwg-fetch": "^3.6.20"
   }
 }

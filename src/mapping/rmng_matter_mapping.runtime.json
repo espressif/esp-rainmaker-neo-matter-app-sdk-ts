@@ -1,0 +1,2355 @@
+{
+ "format": "rainmaker-neo-matter-mapping-runtime/1",
+ "source": "rmng_matter_mapping.json",
+ "content_hash": "955b968504f26b66",
+ "requires": {
+  "transforms": [
+   "device_enum",
+   "enum_map",
+   "identity",
+   "kelvin_mireds",
+   "linear",
+   "log10_scale",
+   "scale",
+   "string",
+   "string_enum_map"
+  ],
+  "conversions": [
+   "hsv_xy"
+  ]
+ },
+ "mapping_version": "1.2",
+ "capabilities": [
+  {
+   "capability": "esp.param.power",
+   "matter_match": {
+    "cluster": 6,
+    "attribute": 0,
+    "value_type": "bool"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "when": 0,
+      "command": 0,
+      "name": "Off",
+      "args": []
+     },
+     {
+      "when": 1,
+      "command": 1,
+      "name": "On",
+      "args": []
+     }
+    ]
+   },
+   "startup": {
+    "attribute": 16387,
+    "policy": "toggle_previous",
+    "skip_on_software_update": true
+   },
+   "defaults": {
+    "id": "Power",
+    "data_type": "bool",
+    "ui_type": "esp.ui.toggle",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.brightness",
+   "matter_match": {
+    "cluster": 8,
+    "attribute": 0,
+    "value_type": "nullable_u8"
+   },
+   "transform": {
+    "type": "linear",
+    "in_min": 0,
+    "in_max": 100,
+    "out_min": 1,
+    "out_max": 254
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 4,
+      "name": "MoveToLevelWithOnOff",
+      "args": [
+       {
+        "field": 0,
+        "name": "Level",
+        "type": "u8",
+        "value": "$value"
+       },
+       {
+        "field": 1,
+        "name": "TransitionTime",
+        "type": "u16",
+        "value": 0
+       },
+       {
+        "field": 2,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 3,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "startup": {
+    "attribute": 16384,
+    "policy": "min_clamp",
+    "min": 1
+   },
+   "deferred_persistence": true,
+   "defaults": {
+    "id": "Brightness",
+    "data_type": "int",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "percent",
+    "bounds": {
+     "min": 0,
+     "max": 100,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.dim",
+   "matter_match": {
+    "cluster": 8,
+    "attribute": 0,
+    "value_type": "nullable_u8"
+   },
+   "transform": {
+    "type": "linear",
+    "in_min": 0,
+    "in_max": 100,
+    "out_min": 1,
+    "out_max": 254
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 4,
+      "name": "MoveToLevelWithOnOff",
+      "args": [
+       {
+        "field": 0,
+        "name": "Level",
+        "type": "u8",
+        "value": "$value"
+       },
+       {
+        "field": 1,
+        "name": "TransitionTime",
+        "type": "u16",
+        "value": 0
+       },
+       {
+        "field": 2,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 3,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "startup": {
+    "attribute": 16384,
+    "policy": "min_clamp",
+    "min": 1
+   },
+   "deferred_persistence": true,
+   "rule_gated": true,
+   "defaults": {
+    "id": "Dim",
+    "data_type": "int",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "percent",
+    "bounds": {
+     "min": 0,
+     "max": 100,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.cct",
+   "matter_match": {
+    "cluster": 768,
+    "feature_map": 16,
+    "attribute": 7,
+    "value_type": "u16"
+   },
+   "transform": {
+    "type": "kelvin_mireds"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 10,
+      "name": "MoveToColorTemperature",
+      "args": [
+       {
+        "field": 0,
+        "name": "ColorTemperatureMireds",
+        "type": "u16",
+        "value": "$value"
+       },
+       {
+        "field": 1,
+        "name": "TransitionTime",
+        "type": "u16",
+        "value": 0
+       },
+       {
+        "field": 2,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 3,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "bounds_from": {
+    "min": 16396,
+    "max": 16395,
+    "value_type": "u16"
+   },
+   "startup": {
+    "attribute": 16400,
+    "policy": "passthrough"
+   },
+   "deferred_persistence": true,
+   "defaults": {
+    "id": "CCT",
+    "data_type": "int",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "kelvin",
+    "bounds": {
+     "min": 2700,
+     "max": 6500,
+     "step": 100
+    }
+   }
+  },
+  {
+   "capability": "esp.param.hue",
+   "matter_match": {
+    "cluster": 768,
+    "feature_map": 1,
+    "attribute": 0,
+    "value_type": "u8"
+   },
+   "transform": {
+    "type": "linear",
+    "in_min": 0,
+    "in_max": 360,
+    "out_min": 0,
+    "out_max": 254
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "MoveToHue",
+      "args": [
+       {
+        "field": 0,
+        "name": "Hue",
+        "type": "u8",
+        "value": "$value"
+       },
+       {
+        "field": 1,
+        "name": "Direction",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 2,
+        "name": "TransitionTime",
+        "type": "u16",
+        "value": 0
+       },
+       {
+        "field": 3,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 4,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "seed_as": {
+    "commands": [
+     {
+      "command": 71,
+      "name": "StopMoveStep",
+      "args": [
+       {
+        "field": 0,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 1
+       },
+       {
+        "field": 1,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "rule_gated": true,
+   "defaults": {
+    "id": "Hue",
+    "data_type": "int",
+    "ui_type": "esp.ui.hue-slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "degrees",
+    "bounds": {
+     "min": 0,
+     "max": 360,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.saturation",
+   "matter_match": {
+    "cluster": 768,
+    "feature_map": 1,
+    "attribute": 1,
+    "value_type": "u8"
+   },
+   "transform": {
+    "type": "linear",
+    "in_min": 0,
+    "in_max": 100,
+    "out_min": 0,
+    "out_max": 254
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 3,
+      "name": "MoveToSaturation",
+      "args": [
+       {
+        "field": 0,
+        "name": "Saturation",
+        "type": "u8",
+        "value": "$value"
+       },
+       {
+        "field": 1,
+        "name": "TransitionTime",
+        "type": "u16",
+        "value": 0
+       },
+       {
+        "field": 2,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 3,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "seed_as": {
+    "commands": [
+     {
+      "command": 71,
+      "name": "StopMoveStep",
+      "args": [
+       {
+        "field": 0,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 1
+       },
+       {
+        "field": 1,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "rule_gated": true,
+   "defaults": {
+    "id": "Saturation",
+    "data_type": "int",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "percent",
+    "bounds": {
+     "min": 0,
+     "max": 100,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.light-mode",
+   "matter_match": {
+    "cluster": 768,
+    "attribute": 8,
+    "value_type": "enum8"
+   },
+   "transform": {
+    "type": "enum_map",
+    "map": [
+     {
+      "rmng": 1,
+      "matter": 0
+     },
+     {
+      "rmng": 2,
+      "matter": 2
+     }
+    ],
+    "matter_aliases": [
+     {
+      "rmng": 1,
+      "matter": 1
+     }
+    ]
+   },
+   "shadow_attributes": [
+    {
+     "attribute": 16385,
+     "value_type": "enum8"
+    }
+   ],
+   "rule_gated": true,
+   "defaults": {
+    "id": "Light Mode",
+    "data_type": "int",
+    "ui_type": "esp.ui.dropdown",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "bounds": {
+     "min": 1,
+     "max": 2,
+     "step": 1
+    },
+    "valid_values": [
+     {
+      "value": 1,
+      "label": "HSV"
+     },
+     {
+      "value": 2,
+      "label": "CCT"
+     }
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.identify",
+   "matter_match": {
+    "cluster": 3,
+    "attribute": 0,
+    "value_type": "u16"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "Identify",
+      "args": [
+       {
+        "field": 0,
+        "name": "IdentifyTime",
+        "type": "u16",
+        "value": "$value"
+       }
+      ]
+     }
+    ]
+   },
+   "defaults": {
+    "id": "Identify",
+    "data_type": "int",
+    "properties": [
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.name",
+   "matter_match": {
+    "cluster": 40,
+    "attribute": 5,
+    "value_type": "string",
+    "node_scoped": true
+   },
+   "transform": {
+    "type": "string",
+    "max_len": 32
+   },
+   "defaults": {
+    "id": "Name",
+    "data_type": "string",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.power",
+   "id": "esp.param.power@fan",
+   "matter_match": {
+    "cluster": 514,
+    "attribute": 0,
+    "value_type": "enum8"
+   },
+   "transform": {
+    "type": "enum_map",
+    "map": [
+     {
+      "rmng": 0,
+      "matter": 0
+     },
+     {
+      "rmng": 1,
+      "matter": 4
+     }
+    ],
+    "matter_aliases": [
+     {
+      "rmng": 1,
+      "matter": 1
+     },
+     {
+      "rmng": 1,
+      "matter": 2
+     },
+     {
+      "rmng": 1,
+      "matter": 3
+     },
+     {
+      "rmng": 1,
+      "matter": 5
+     },
+     {
+      "rmng": 1,
+      "matter": 6
+     }
+    ]
+   },
+   "rule_gated": true,
+   "defaults": {
+    "id": "Power",
+    "data_type": "bool",
+    "ui_type": "esp.ui.toggle",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.speed",
+   "matter_match": {
+    "cluster": 514,
+    "attribute": 2,
+    "value_type": "nullable_u8",
+    "null_value": 255
+   },
+   "transform": {
+    "type": "linear",
+    "in_min": 0,
+    "in_max": 5,
+    "out_min": 0,
+    "out_max": 100
+   },
+   "defaults": {
+    "id": "Speed",
+    "data_type": "int",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "bounds": {
+     "min": 0,
+     "max": 5,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.temperature",
+   "id": "esp.param.temperature@thermostat",
+   "matter_match": {
+    "cluster": 513,
+    "attribute": 0,
+    "value_type": "nullable_i16",
+    "null_value": -32768
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 100
+   },
+   "rule_gated": true,
+   "defaults": {
+    "id": "Temperature",
+    "data_type": "float",
+    "properties": [
+     "read"
+    ],
+    "unit": "celsius"
+   }
+  },
+  {
+   "capability": "esp.param.ac-mode",
+   "matter_match": {
+    "cluster": 513,
+    "attribute": 28,
+    "value_type": "enum8"
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Off",
+      "matter": 0
+     },
+     {
+      "rmng": "Auto",
+      "matter": 1
+     },
+     {
+      "rmng": "Cool",
+      "matter": 3
+     },
+     {
+      "rmng": "Heat",
+      "matter": 4
+     },
+     {
+      "rmng": "Fan",
+      "matter": 7
+     },
+     {
+      "rmng": "Dry",
+      "matter": 8
+     }
+    ],
+    "matter_aliases": [
+     {
+      "rmng": "Heat",
+      "matter": 5
+     },
+     {
+      "rmng": "Auto",
+      "matter": 9
+     }
+    ],
+    "fallback": "Off"
+   },
+   "defaults": {
+    "id": "AC Mode",
+    "data_type": "string",
+    "ui_type": "esp.ui.dropdown",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "valid_strs": [
+     "Off",
+     "Auto",
+     "Cool",
+     "Heat",
+     "Fan",
+     "Dry"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.setpoint-low-temperature",
+   "matter_match": {
+    "cluster": 513,
+    "attribute": 18,
+    "value_type": "i16",
+    "feature_map": 1
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 100
+   },
+   "bounds_from": {
+    "min": 3,
+    "max": 4,
+    "value_type": "i16"
+   },
+   "defaults": {
+    "id": "Setpoint Low",
+    "data_type": "float",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "celsius",
+    "bounds": {
+     "min": 7,
+     "max": 30,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.setpoint-high-temperature",
+   "matter_match": {
+    "cluster": 513,
+    "attribute": 17,
+    "value_type": "i16",
+    "feature_map": 2
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 100
+   },
+   "bounds_from": {
+    "min": 5,
+    "max": 6,
+    "value_type": "i16"
+   },
+   "defaults": {
+    "id": "Setpoint High",
+    "data_type": "float",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "celsius",
+    "bounds": {
+     "min": 16,
+     "max": 32,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.blinds-position",
+   "matter_match": {
+    "cluster": 258,
+    "attribute": 14,
+    "value_type": "nullable_u16",
+    "null_value": 65535
+   },
+   "transform": {
+    "type": "linear",
+    "in_min": 0,
+    "in_max": 100,
+    "out_min": 0,
+    "out_max": 10000
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 5,
+      "name": "GoToLiftPercentage",
+      "args": [
+       {
+        "field": 0,
+        "name": "LiftPercent100thsValue",
+        "type": "u16",
+        "value": "$value"
+       }
+      ]
+     }
+    ]
+   },
+   "defaults": {
+    "id": "Position",
+    "data_type": "int",
+    "ui_type": "esp.ui.slider",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "unit": "percent",
+    "bounds": {
+     "min": 0,
+     "max": 100,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.lockstate",
+   "matter_match": {
+    "cluster": 257,
+    "attribute": 0,
+    "value_type": "nullable_enum8",
+    "null_value": 255
+   },
+   "transform": {
+    "type": "enum_map",
+    "map": [
+     {
+      "rmng": 0,
+      "matter": 2
+     },
+     {
+      "rmng": 1,
+      "matter": 1
+     }
+    ],
+    "matter_aliases": [
+     {
+      "rmng": 0,
+      "matter": 0
+     },
+     {
+      "rmng": 0,
+      "matter": 3
+     }
+    ]
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "LockDoor",
+      "when": 1,
+      "args": []
+     },
+     {
+      "command": 1,
+      "name": "UnlockDoor",
+      "when": 2,
+      "args": []
+     }
+    ]
+   },
+   "defaults": {
+    "id": "Lock State",
+    "data_type": "int",
+    "ui_type": "esp.ui.toggle",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "bounds": {
+     "min": 0,
+     "max": 1,
+     "step": 1
+    }
+   }
+  },
+  {
+   "capability": "esp.param.temperature",
+   "matter_match": {
+    "cluster": 1026,
+    "attribute": 0,
+    "value_type": "nullable_i16",
+    "null_value": -32768
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 100
+   },
+   "defaults": {
+    "id": "Temperature",
+    "data_type": "float",
+    "properties": [
+     "read"
+    ],
+    "unit": "celsius"
+   }
+  },
+  {
+   "capability": "esp.param.humidity",
+   "matter_match": {
+    "cluster": 1029,
+    "attribute": 0,
+    "value_type": "nullable_u16",
+    "null_value": 65535
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 100
+   },
+   "defaults": {
+    "id": "Humidity",
+    "data_type": "float",
+    "properties": [
+     "read"
+    ],
+    "unit": "percent"
+   }
+  },
+  {
+   "capability": "esp.param.illuminance",
+   "matter_match": {
+    "cluster": 1024,
+    "attribute": 0,
+    "value_type": "nullable_u16",
+    "null_value": 65535
+   },
+   "transform": {
+    "type": "log10_scale",
+    "scale": 10000,
+    "offset": 1
+   },
+   "defaults": {
+    "id": "Illuminance",
+    "data_type": "float",
+    "properties": [
+     "read"
+    ],
+    "unit": "lux"
+   }
+  },
+  {
+   "capability": "esp.param.occupancy",
+   "matter_match": {
+    "cluster": 1030,
+    "attribute": 0,
+    "value_type": "map8"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "defaults": {
+    "id": "Occupied",
+    "data_type": "bool",
+    "properties": [
+     "read"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.pressure",
+   "matter_match": {
+    "cluster": 1027,
+    "attribute": 0,
+    "value_type": "nullable_i16",
+    "null_value": -32768
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 10
+   },
+   "defaults": {
+    "id": "Pressure",
+    "data_type": "float",
+    "properties": [
+     "read"
+    ],
+    "unit": "kpa"
+   }
+  },
+  {
+   "capability": "esp.param.flow",
+   "matter_match": {
+    "cluster": 1028,
+    "attribute": 0,
+    "value_type": "nullable_u16",
+    "null_value": 65535
+   },
+   "transform": {
+    "type": "scale",
+    "factor": 10
+   },
+   "defaults": {
+    "id": "Flow",
+    "data_type": "float",
+    "properties": [
+     "read"
+    ],
+    "unit": "cubic_meters_per_hour"
+   }
+  },
+  {
+   "capability": "esp.param.contact",
+   "matter_match": {
+    "cluster": 69,
+    "attribute": 0,
+    "value_type": "bool"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "defaults": {
+    "id": "Contact",
+    "data_type": "bool",
+    "properties": [
+     "read"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.leak-detected",
+   "matter_match": {
+    "cluster": 69,
+    "attribute": 0,
+    "value_type": "bool"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "defaults": {
+    "id": "Leak Detected",
+    "data_type": "bool",
+    "properties": [
+     "read"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.freeze-detected",
+   "matter_match": {
+    "cluster": 69,
+    "attribute": 0,
+    "value_type": "bool"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "defaults": {
+    "id": "Freeze Detected",
+    "data_type": "bool",
+    "properties": [
+     "read"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.rain-detected",
+   "matter_match": {
+    "cluster": 69,
+    "attribute": 0,
+    "value_type": "bool"
+   },
+   "transform": {
+    "type": "identity"
+   },
+   "defaults": {
+    "id": "Rain Detected",
+    "data_type": "bool",
+    "properties": [
+     "read"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.smoke-state",
+   "matter_match": {
+    "cluster": 92,
+    "attribute": 1,
+    "value_type": "enum8",
+    "feature_map": 1
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Normal",
+      "matter": 0
+     },
+     {
+      "rmng": "Warning",
+      "matter": 1
+     },
+     {
+      "rmng": "Critical",
+      "matter": 2
+     }
+    ],
+    "fallback": "Normal"
+   },
+   "defaults": {
+    "id": "Smoke",
+    "data_type": "string",
+    "properties": [
+     "read"
+    ],
+    "valid_strs": [
+     "Normal",
+     "Warning",
+     "Critical"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.co-state",
+   "matter_match": {
+    "cluster": 92,
+    "attribute": 2,
+    "value_type": "enum8",
+    "feature_map": 2
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Normal",
+      "matter": 0
+     },
+     {
+      "rmng": "Warning",
+      "matter": 1
+     },
+     {
+      "rmng": "Critical",
+      "matter": 2
+     }
+    ],
+    "fallback": "Normal"
+   },
+   "defaults": {
+    "id": "CO",
+    "data_type": "string",
+    "properties": [
+     "read"
+    ],
+    "valid_strs": [
+     "Normal",
+     "Warning",
+     "Critical"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.air-quality",
+   "matter_match": {
+    "cluster": 91,
+    "attribute": 0,
+    "value_type": "enum8"
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Unknown",
+      "matter": 0
+     },
+     {
+      "rmng": "Good",
+      "matter": 1
+     },
+     {
+      "rmng": "Fair",
+      "matter": 2
+     },
+     {
+      "rmng": "Moderate",
+      "matter": 3
+     },
+     {
+      "rmng": "Poor",
+      "matter": 4
+     },
+     {
+      "rmng": "Very Poor",
+      "matter": 5
+     },
+     {
+      "rmng": "Extremely Poor",
+      "matter": 6
+     }
+    ],
+    "fallback": "Unknown"
+   },
+   "defaults": {
+    "id": "Air Quality",
+    "data_type": "string",
+    "properties": [
+     "read"
+    ],
+    "valid_strs": [
+     "Unknown",
+     "Good",
+     "Fair",
+     "Moderate",
+     "Poor",
+     "Very Poor",
+     "Extremely Poor"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.valve-open",
+   "matter_match": {
+    "cluster": 129,
+    "attribute": 4,
+    "value_type": "nullable_enum8",
+    "null_value": 255
+   },
+   "transform": {
+    "type": "enum_map",
+    "map": [
+     {
+      "rmng": 0,
+      "matter": 0
+     },
+     {
+      "rmng": 1,
+      "matter": 1
+     }
+    ],
+    "matter_aliases": [
+     {
+      "rmng": 1,
+      "matter": 2
+     }
+    ]
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "Open",
+      "when": 1,
+      "args": []
+     },
+     {
+      "command": 1,
+      "name": "Close",
+      "when": 0,
+      "args": []
+     }
+    ]
+   },
+   "defaults": {
+    "id": "Open",
+    "data_type": "bool",
+    "ui_type": "esp.ui.toggle",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.rvc-run-mode",
+   "matter_match": {
+    "cluster": 84,
+    "attribute": 1,
+    "value_type": "u8"
+   },
+   "transform": {
+    "type": "device_enum"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "ChangeToMode",
+      "args": [
+       {
+        "field": 0,
+        "name": "NewMode",
+        "type": "u8",
+        "value": "$value"
+       }
+      ]
+     }
+    ]
+   },
+   "options_from": {
+    "attribute": 0,
+    "label_field": 0,
+    "value_field": 1
+   },
+   "defaults": {
+    "id": "Run Mode",
+    "data_type": "string",
+    "ui_type": "esp.ui.dropdown",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.rvc-clean-mode",
+   "matter_match": {
+    "cluster": 85,
+    "attribute": 1,
+    "value_type": "u8"
+   },
+   "transform": {
+    "type": "device_enum"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "ChangeToMode",
+      "args": [
+       {
+        "field": 0,
+        "name": "NewMode",
+        "type": "u8",
+        "value": "$value"
+       }
+      ]
+     }
+    ]
+   },
+   "options_from": {
+    "attribute": 0,
+    "label_field": 0,
+    "value_field": 1
+   },
+   "defaults": {
+    "id": "Clean Mode",
+    "data_type": "string",
+    "ui_type": "esp.ui.dropdown",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.rvc-state",
+   "matter_match": {
+    "cluster": 97,
+    "attribute": 4,
+    "value_type": "enum8"
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Stopped",
+      "matter": 0
+     },
+     {
+      "rmng": "Running",
+      "matter": 1
+     },
+     {
+      "rmng": "Paused",
+      "matter": 2
+     },
+     {
+      "rmng": "Error",
+      "matter": 3
+     },
+     {
+      "rmng": "Seeking Charger",
+      "matter": 64
+     },
+     {
+      "rmng": "Charging",
+      "matter": 65
+     },
+     {
+      "rmng": "Docked",
+      "matter": 66
+     }
+    ],
+    "fallback": "Stopped"
+   },
+   "defaults": {
+    "id": "State",
+    "data_type": "string",
+    "properties": [
+     "read"
+    ],
+    "valid_strs": [
+     "Stopped",
+     "Running",
+     "Paused",
+     "Error",
+     "Seeking Charger",
+     "Charging",
+     "Docked"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.washer-mode",
+   "matter_match": {
+    "cluster": 81,
+    "attribute": 1,
+    "value_type": "u8"
+   },
+   "transform": {
+    "type": "device_enum"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 0,
+      "name": "ChangeToMode",
+      "args": [
+       {
+        "field": 0,
+        "name": "NewMode",
+        "type": "u8",
+        "value": "$value"
+       }
+      ]
+     }
+    ]
+   },
+   "options_from": {
+    "attribute": 0,
+    "label_field": 0,
+    "value_field": 1
+   },
+   "defaults": {
+    "id": "Mode",
+    "data_type": "string",
+    "ui_type": "esp.ui.dropdown",
+    "properties": [
+     "read",
+     "write"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.operational-state",
+   "matter_match": {
+    "cluster": 96,
+    "attribute": 4,
+    "value_type": "enum8"
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Stopped",
+      "matter": 0
+     },
+     {
+      "rmng": "Running",
+      "matter": 1
+     },
+     {
+      "rmng": "Paused",
+      "matter": 2
+     },
+     {
+      "rmng": "Error",
+      "matter": 3
+     }
+    ],
+    "fallback": "Stopped"
+   },
+   "defaults": {
+    "id": "State",
+    "data_type": "string",
+    "properties": [
+     "read"
+    ],
+    "valid_strs": [
+     "Stopped",
+     "Running",
+     "Paused",
+     "Error"
+    ]
+   }
+  },
+  {
+   "capability": "esp.param.dryness-level",
+   "matter_match": {
+    "cluster": 74,
+    "attribute": 1,
+    "value_type": "nullable_enum8",
+    "null_value": 255
+   },
+   "transform": {
+    "type": "string_enum_map",
+    "map": [
+     {
+      "rmng": "Low",
+      "matter": 0
+     },
+     {
+      "rmng": "Medium",
+      "matter": 1
+     },
+     {
+      "rmng": "High",
+      "matter": 2
+     },
+     {
+      "rmng": "Max",
+      "matter": 3
+     }
+    ],
+    "fallback": "Low"
+   },
+   "defaults": {
+    "id": "Dryness",
+    "data_type": "string",
+    "ui_type": "esp.ui.dropdown",
+    "properties": [
+     "read",
+     "write"
+    ],
+    "valid_strs": [
+     "Low",
+     "Medium",
+     "High",
+     "Max"
+    ]
+   }
+  }
+ ],
+ "composites": [
+  {
+   "id": "xy_from_hs",
+   "params": [
+    "esp.param.hue",
+    "esp.param.saturation"
+   ],
+   "matter_match": {
+    "cluster": 768,
+    "feature_map": 8,
+    "attributes": [
+     3,
+     4
+    ],
+    "value_types": [
+     "u16",
+     "u16"
+    ]
+   },
+   "conversion": {
+    "type": "hsv_xy"
+   },
+   "write_as": {
+    "commands": [
+     {
+      "command": 7,
+      "name": "MoveToColor",
+      "args": [
+       {
+        "field": 0,
+        "name": "ColorX",
+        "type": "u16",
+        "value": "$value[0]"
+       },
+       {
+        "field": 1,
+        "name": "ColorY",
+        "type": "u16",
+        "value": "$value[1]"
+       },
+       {
+        "field": 2,
+        "name": "TransitionTime",
+        "type": "u16",
+        "value": 0
+       },
+       {
+        "field": 3,
+        "name": "OptionsMask",
+        "type": "u8",
+        "value": 0
+       },
+       {
+        "field": 4,
+        "name": "OptionsOverride",
+        "type": "u8",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "write_as_note": "Controller-side command form: CurrentX/CurrentY are read-only, so a raising consumer drives color with MoveToColor; $value[i] is the i-th attribute value the conversion produced. The device (lowering) writes its own attributes and does not use this.",
+   "deferred_persistence": true
+  }
+ ],
+ "device_types": [
+  {
+   "device_type": "esp.device.lightbulb",
+   "defaults": {
+    "id": "Light",
+    "primary": "esp.param.power"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.power",
+      "esp.param.brightness",
+      "esp.param.hue",
+      "esp.param.saturation",
+      "esp.param.cct"
+     ],
+     "optional_params": [
+      "esp.param.light-mode"
+     ],
+     "matter_device_type": 269,
+     "matter_device_type_version": 4,
+     "mandatory_clusters": [
+      3,
+      4,
+      64
+     ]
+    },
+    {
+     "params": [
+      "esp.param.power",
+      "esp.param.brightness",
+      "esp.param.cct"
+     ],
+     "matter_device_type": 268,
+     "matter_device_type_version": 4,
+     "mandatory_clusters": [
+      3,
+      4,
+      64
+     ]
+    },
+    {
+     "params": [
+      "esp.param.power",
+      "esp.param.brightness"
+     ],
+     "matter_device_type": 257,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3,
+      4,
+      64
+     ]
+    },
+    {
+     "params": [
+      "esp.param.power"
+     ],
+     "matter_device_type": 256,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3,
+      4,
+      64
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.switch",
+   "defaults": {
+    "id": "Switch",
+    "primary": "esp.param.power"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.power",
+      "esp.param.dim"
+     ],
+     "matter_device_type": 272,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3,
+      4,
+      64
+     ],
+     "additional_device_types": [
+      {
+       "id": 267,
+       "version": 5,
+       "mandatory_clusters": []
+      }
+     ]
+    },
+    {
+     "params": [
+      "esp.param.power"
+     ],
+     "matter_device_type": 271,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3,
+      4,
+      64
+     ],
+     "additional_device_types": [
+      {
+       "id": 266,
+       "version": 4,
+       "mandatory_clusters": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.plug",
+   "defaults": {
+    "id": "Plug",
+    "primary": "esp.param.power"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.power",
+      "esp.param.dim"
+     ],
+     "matter_device_type": 267,
+     "matter_device_type_version": 5,
+     "mandatory_clusters": [
+      3
+     ]
+    },
+    {
+     "params": [
+      "esp.param.power"
+     ],
+     "matter_device_type": 266,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.fan",
+   "defaults": {
+    "id": "Fan",
+    "primary": "esp.param.power"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.power@fan",
+      "esp.param.speed"
+     ],
+     "matter_device_type": 43,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.thermostat",
+   "defaults": {
+    "id": "Thermostat",
+    "primary": "esp.param.ac-mode"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.ac-mode"
+     ],
+     "optional_params": [
+      "esp.param.temperature@thermostat",
+      "esp.param.setpoint-low-temperature",
+      "esp.param.setpoint-high-temperature"
+     ],
+     "matter_device_type": 769,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.air-conditioner",
+   "defaults": {
+    "id": "AC",
+    "primary": "esp.param.power"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.power",
+      "esp.param.ac-mode"
+     ],
+     "optional_params": [
+      "esp.param.temperature@thermostat",
+      "esp.param.setpoint-low-temperature",
+      "esp.param.setpoint-high-temperature",
+      "esp.param.speed"
+     ],
+     "matter_device_type": 114,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.blinds-external",
+   "defaults": {
+    "id": "Blinds",
+    "primary": "esp.param.blinds-position"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.blinds-position"
+     ],
+     "matter_device_type": 514,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.lock",
+   "defaults": {
+    "id": "Lock",
+    "primary": "esp.param.lockstate"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.lockstate"
+     ],
+     "matter_device_type": 10,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.temperature-sensor",
+   "defaults": {
+    "id": "Temperature",
+    "primary": "esp.param.temperature"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.temperature"
+     ],
+     "matter_device_type": 770,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3
+     ]
+    },
+    {
+     "params": [
+      "esp.param.temperature"
+     ],
+     "matter_device_type": 302,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ],
+     "raising_only": true
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.humidity-sensor",
+   "defaults": {
+    "id": "Humidity",
+    "primary": "esp.param.humidity"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.humidity"
+     ],
+     "matter_device_type": 775,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3
+     ]
+    },
+    {
+     "params": [
+      "esp.param.humidity"
+     ],
+     "matter_device_type": 307,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ],
+     "raising_only": true
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.occupancy-sensor",
+   "defaults": {
+    "id": "Occupancy",
+    "primary": "esp.param.occupancy"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.occupancy"
+     ],
+     "matter_device_type": 263,
+     "matter_device_type_version": 4,
+     "mandatory_clusters": [
+      3
+     ]
+    },
+    {
+     "params": [
+      "esp.param.occupancy"
+     ],
+     "matter_device_type": 107,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ],
+     "raising_only": true
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.light-sensor",
+   "defaults": {
+    "id": "Light Sensor",
+    "primary": "esp.param.illuminance"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.illuminance"
+     ],
+     "matter_device_type": 262,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    },
+    {
+     "params": [
+      "esp.param.illuminance"
+     ],
+     "matter_device_type": 106,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ],
+     "raising_only": true
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.contact-sensor",
+   "defaults": {
+    "id": "Contact",
+    "primary": "esp.param.contact"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.contact"
+     ],
+     "matter_device_type": 21,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.pressure-sensor",
+   "defaults": {
+    "id": "Pressure",
+    "primary": "esp.param.pressure"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.pressure"
+     ],
+     "matter_device_type": 773,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.flow-sensor",
+   "defaults": {
+    "id": "Flow",
+    "primary": "esp.param.flow"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.flow"
+     ],
+     "matter_device_type": 774,
+     "matter_device_type_version": 2,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.rain-sensor",
+   "defaults": {
+    "id": "Rain",
+    "primary": "esp.param.rain-detected"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.rain-detected"
+     ],
+     "matter_device_type": 68,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.water-leak-detector",
+   "defaults": {
+    "id": "Leak",
+    "primary": "esp.param.leak-detected"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.leak-detected"
+     ],
+     "matter_device_type": 67,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.water-freeze-detector",
+   "defaults": {
+    "id": "Freeze",
+    "primary": "esp.param.freeze-detected"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.freeze-detected"
+     ],
+     "matter_device_type": 65,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.smoke-co-alarm",
+   "defaults": {
+    "id": "Alarm",
+    "primary": "esp.param.smoke-state"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.smoke-state"
+     ],
+     "optional_params": [
+      "esp.param.co-state"
+     ],
+     "matter_device_type": 118,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    },
+    {
+     "params": [
+      "esp.param.co-state"
+     ],
+     "matter_device_type": 118,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.air-quality-sensor",
+   "defaults": {
+    "id": "Air Quality",
+    "primary": "esp.param.air-quality"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.air-quality"
+     ],
+     "matter_device_type": 44,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.pump",
+   "defaults": {
+    "id": "Pump",
+    "primary": "esp.param.power"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.power"
+     ],
+     "matter_device_type": 772,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3,
+      512
+     ],
+     "additional_device_types": [
+      {
+       "id": 771,
+       "version": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.water-valve",
+   "defaults": {
+    "id": "Valve",
+    "primary": "esp.param.valve-open"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.valve-open"
+     ],
+     "matter_device_type": 66,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.robot-vacuum",
+   "defaults": {
+    "id": "RVC",
+    "primary": "esp.param.rvc-run-mode"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.rvc-run-mode"
+     ],
+     "optional_params": [
+      "esp.param.rvc-clean-mode",
+      "esp.param.rvc-state"
+     ],
+     "matter_device_type": 116,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ],
+     "additional_device_types": [
+      {
+       "id": 17,
+       "version": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.washer",
+   "defaults": {
+    "id": "Washer",
+    "primary": "esp.param.washer-mode"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.washer-mode"
+     ],
+     "optional_params": [
+      "esp.param.operational-state",
+      "esp.param.power"
+     ],
+     "matter_device_type": 115,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.dryer",
+   "defaults": {
+    "id": "Dryer",
+    "primary": "esp.param.dryness-level"
+   },
+   "rules": [
+    {
+     "params": [
+      "esp.param.dryness-level"
+     ],
+     "optional_params": [
+      "esp.param.operational-state",
+      "esp.param.power"
+     ],
+     "matter_device_type": 124,
+     "matter_device_type_version": 1,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "device_type": "esp.device.generic-switch",
+   "defaults": {
+    "id": "Button"
+   },
+   "rules": [
+    {
+     "events": [
+      "esp.event.press",
+      "esp.event.long-press",
+      "esp.event.multi-press"
+     ],
+     "matter_device_type": 15,
+     "matter_device_type_version": 3,
+     "mandatory_clusters": [
+      3
+     ]
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "event": "esp.event.press",
+   "matter_match": {
+    "cluster": 59,
+    "event": 1
+   },
+   "defaults": {
+    "id": "Press",
+    "severity": "info"
+   }
+  },
+  {
+   "event": "esp.event.long-press",
+   "matter_match": {
+    "cluster": 59,
+    "event": 2
+   },
+   "defaults": {
+    "id": "LongPress",
+    "severity": "info"
+   }
+  },
+  {
+   "event": "esp.event.multi-press",
+   "matter_match": {
+    "cluster": 59,
+    "event": 6
+   },
+   "defaults": {
+    "id": "MultiPress",
+    "severity": "info"
+   }
+  }
+ ]
+}

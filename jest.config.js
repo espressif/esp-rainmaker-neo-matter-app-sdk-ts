@@ -1,14 +1,17 @@
-/** @type {import('ts-jest').JestConfigWithTsJest} **/
+/*
+ * SPDX-FileCopyrightText: 2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
+/** @type {import('jest').Config} */
 export default {
-  preset: "ts-jest",
-  testEnvironment: "node",
-  displayName: "@espressif/rmng-matter-sdk",
-  testMatch: ["<rootDir>/__tests__/**/*.(spec|test).[jt]s?(x)"],
-  // Real-backend integration tests run only via `npm run test:integration`
-  // (jest.integration.config.js) so the default suite stays hermetic.
-  testPathIgnorePatterns: ["<rootDir>/__tests__/integration/"],
-  setupFiles: ["<rootDir>/jest.setup.ts"],
+  coverageReporters: [
+    "text",
+    "lcov",
+    "json-summary",
+    ["cobertura", { file: "cobertura-coverage.xml" }],
+  ],
   reporters: [
     "default",
     [
@@ -24,20 +27,45 @@ export default {
       },
     ],
   ],
-  collectCoverage: true,
   coverageDirectory: "coverage",
-  coverageReporters: [
-    "text",
-    "lcov",
-    "json-summary",
-    ["cobertura", { file: "cobertura-coverage.xml" }],
-  ],
-  collectCoverageFrom: [
-    "src/**/*.{js,jsx,ts,tsx}",
-    "!src/**/*.d.ts",
-    "!src/**/*.test.{js,jsx,ts,tsx}",
-    "!src/**/index.{js,jsx,ts,tsx}",
-    "!src/proto/**/*",
+  projects: [
+    {
+      // Unit lane: hermetic, offline. This is what `npm test` and CI run.
+      displayName: "unit",
+      preset: "ts-jest",
+      testEnvironment: "node",
+      testMatch: ["<rootDir>/__tests__/**/*.(spec|test).[jt]s?(x)"],
+      testPathIgnorePatterns: [
+        "/node_modules/",
+        "/dist/",
+        "/coverage/",
+        "<rootDir>/__tests__/integration/",
+      ],
+      setupFiles: ["<rootDir>/jest.setup.ts"],
+      collectCoverageFrom: [
+        "src/**/*.{js,jsx,ts,tsx}",
+        "!src/**/*.d.ts",
+        "!src/**/*.test.{js,jsx,ts,tsx}",
+        "!src/**/index.{js,jsx,ts,tsx}",
+      ],
+      coverageThreshold: {
+        global: {
+          branches: 70,
+          functions: 75,
+          lines: 70,
+          statements: 70,
+        },
+      },
+    },
+    {
+      // Integration lane: real backend, credentials from .env.test. Run
+      // explicitly via `npm run test:integration`; never part of `npm test`.
+      displayName: "integration",
+      preset: "ts-jest",
+      testEnvironment: "node",
+      testMatch: ["<rootDir>/__tests__/integration/**/*.(spec|test).[jt]s?(x)"],
+      testPathIgnorePatterns: ["/node_modules/", "/dist/", "/coverage/"],
+      setupFiles: ["<rootDir>/jest.setup.ts"],
+    },
   ],
 };
-

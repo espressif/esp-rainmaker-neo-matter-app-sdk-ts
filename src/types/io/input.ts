@@ -4,10 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ESPRMNGBaseConfig } from "@espressif/rmng-base-sdk";
-import type { ESPRMNGMatterCapabilityResponse } from "./output";
-import type { ESPRMNGMatterControlAdapterInterface } from "../../services/ESPRMNGMatterTransport/ESPRMNGMatterControlAdapterInterface";
-import type { ESPRMNGMatterAdapter as ESPRMNGMatterSubscriptionAdapter } from "../../services/ESPRMNGMatterSubscriptionChannel/MatterSubscriptionChannel";
+import type { ESPRMNeoBaseConfig } from "@espressif/rainmaker-neo-base-sdk";
+import type { ESPRMNeoMatterCapabilityResponse } from "./output";
 import { MatterNodeTypes } from "../../utils/constants";
 
 // ---------------------------------------------------------------------------
@@ -15,7 +13,7 @@ import { MatterNodeTypes } from "../../utils/constants";
 // ---------------------------------------------------------------------------
 
 /** CSR generation result from the native Matter adapter. */
-export interface ESPRMNGMatterCSRResult {
+export interface ESPRMNeoMatterCSRResult {
   csr?: string;
   requestBody?: string | { csr?: string };
   metadata?: Record<string, unknown>;
@@ -23,7 +21,7 @@ export interface ESPRMNGMatterCSRResult {
 }
 
 /** Request for generating a CSR (user or fabric). */
-export interface ESPRMNGMatterGenerateCSRRequest {
+export interface ESPRMNeoMatterGenerateCSRRequest {
   groupId: string;
   fabricId: string;
   name?: string;
@@ -33,7 +31,7 @@ export interface ESPRMNGMatterGenerateCSRRequest {
  * Fabric context passed to native commissioning (`startEcosystemCommissioning`).
  * Mirrors the adapter contract (group/home id, fabric id, association nonce/request).
  */
-export interface ESPRMNGCommissioningFabricInfo {
+export interface ESPRMNeoCommissioningFabricInfo {
   /** Group/home id (`id` alias expected by native commissioning). */
   id: string;
   groupId: string;
@@ -41,11 +39,11 @@ export interface ESPRMNGCommissioningFabricInfo {
   fabricId: string;
   csrNonce: string;
   requestId: string;
-  fabricDetails: ESPRMNGMatterCapabilityResponse;
+  fabricDetails: ESPRMNeoMatterCapabilityResponse;
 }
 
 /** Event data when native requests a node NOC during commissioning. */
-export interface ESPRMNGMatterNoCRequestEventData {
+export interface ESPRMNeoMatterNoCRequestEventData {
   eventType: string;
   requestData: {
     csr: string;
@@ -56,7 +54,7 @@ export interface ESPRMNGMatterNoCRequestEventData {
 }
 
 /** Event data when native sends a confirmation request during commissioning. */
-export interface ESPRMNGMatterConfirmRequestEventData {
+export interface ESPRMNeoMatterConfirmRequestEventData {
   eventType: string;
   requestData: {
     rainmakerNodeId: string;
@@ -70,33 +68,33 @@ export interface ESPRMNGMatterConfirmRequestEventData {
 }
 
 /** Payload sent from SDK to native via postMessage. */
-export interface ESPRMNGMatterNativeDataPayload {
+export interface ESPRMNeoMatterNativeDataPayload {
   type: string;
   data: Record<string, unknown>;
 }
 
 /** Matter commissioning adaptor for CSR generation and ecosystem commissioning. */
-export interface ESPRMNGMatterCommissioningAdaptorInterface {
+export interface ESPRMNeoMatterCommissioningAdaptorInterface {
   generateCSR(
-    fabricInfo: ESPRMNGMatterGenerateCSRRequest
-  ): Promise<ESPRMNGMatterCSRResult>;
+    fabricInfo: ESPRMNeoMatterGenerateCSRRequest
+  ): Promise<ESPRMNeoMatterCSRResult>;
 
   startEcosystemCommissioning(
     onboardingPayload: string,
-    fabric: ESPRMNGCommissioningFabricInfo,
+    fabric: ESPRMNeoCommissioningFabricInfo,
     onEvent: (
       eventType: string,
       data:
-        | ESPRMNGMatterNoCRequestEventData
-        | ESPRMNGMatterConfirmRequestEventData
+        | ESPRMNeoMatterNoCRequestEventData
+        | ESPRMNeoMatterConfirmRequestEventData
     ) => void
   ): Promise<() => void>;
 
-  postMessage(payload: ESPRMNGMatterNativeDataPayload): Promise<unknown>;
+  postMessage(payload: ESPRMNeoMatterNativeDataPayload): Promise<unknown>;
 }
 
 /** mDNS discovery parameters for Matter operational discovery. */
-export interface ESPRMNGMatterDiscoveryParamsInterface {
+export interface ESPRMNeoMatterDiscoveryParamsInterface {
   /** mDNS service type, typically `_matter._tcp.`. */
   serviceType: string;
   /** mDNS domain, typically `local.`. */
@@ -107,10 +105,10 @@ export interface ESPRMNGMatterDiscoveryParamsInterface {
  * Local discovery adapter used by the Matter SDK for operational discovery.
  * Application code bridges this to React Native / native discovery modules.
  */
-export interface ESPRMNGMatterLocalDiscoveryAdapterInterface {
+export interface ESPRMNeoMatterLocalDiscoveryAdapterInterface {
   startDiscovery(
     callback: (data: Record<string, unknown>) => void,
-    params: ESPRMNGMatterDiscoveryParamsInterface
+    params: ESPRMNeoMatterDiscoveryParamsInterface
   ): Promise<void | (() => void)> | void | (() => void);
 
   stopDiscoveryForType?(serviceType: string): Promise<void> | void;
@@ -119,23 +117,49 @@ export interface ESPRMNGMatterLocalDiscoveryAdapterInterface {
 
   addLostListener?(
     callback: (data: Record<string, unknown>) => void,
-    params?: ESPRMNGMatterDiscoveryParamsInterface
+    params?: ESPRMNeoMatterDiscoveryParamsInterface
   ): Promise<void | (() => void)> | void | (() => void);
 }
 
-/** RMNG Matter SDK config. Extends base config with Matter adapters and vendor ID. */
-export interface ESPRMNGMatterBaseConfig extends ESPRMNGBaseConfig {
+/** RMNeo Matter SDK config. Extends base config with Matter adapters and vendor ID. */
+export interface ESPRMNeoMatterBaseConfig extends ESPRMNeoBaseConfig {
   matterVendorId: string;
-  matterCommissioningAdaptor?: ESPRMNGMatterCommissioningAdaptorInterface;
-  /** @deprecated Use `matterCommissioningAdaptor`. */
-  matterAdapter?: ESPRMNGMatterCommissioningAdaptorInterface;
-  matterControlAdapter?: ESPRMNGMatterControlAdapterInterface;
-  /** Optional – enables Matter subscription channel for real-time attribute updates. */
-  matterSubscriptionAdapter?: ESPRMNGMatterSubscriptionAdapter;
-  /** Optional – enables Matter operational mDNS discovery via user.subscribe(). */
-  matterLocalDiscoveryAdapter?: ESPRMNGMatterLocalDiscoveryAdapterInterface;
-  /** Optional cluster registry for semantic Matter param compilation. */
+  matterCommissioningAdaptor?: ESPRMNeoMatterCommissioningAdaptorInterface;
+  /** @deprecated Use `matterCommissioningAdaptor` instead. */
+  matterAdapter?: ESPRMNeoMatterCommissioningAdaptorInterface;
+  /** Native CHIP control bridge for local read/write/invoke on Matter nodes. */
+  matterControlAdapter?: import("../../services/ESPRMNeoMatterTransport/ESPRMNeoMatterControlAdapterInterface").ESPRMNeoMatterControlAdapterInterface;
+  /** Native mDNS discovery bridge for matter_local reachability. */
+  matterLocalDiscoveryAdapter?: ESPRMNeoMatterLocalDiscoveryAdapterInterface;
+  /** Platform bridge for Matter attribute subscriptions (channel "matter"). */
+  matterSubscriptionAdapter?: import("../subscription").ESPRMNeoMatterSubscriptionAdapterInterface;
+  /** Cluster → UI param registry compiled into Matter node devices/params. */
   clusterConfig?: import("../../config/cluster.types").ClusterConfigMap;
+  /**
+   * Write a *derived* RainMaker Neo node config for pure Matter nodes — raised
+   * from the endpoint tree through the attribute<->param mapping
+   * (`data_model: "default"`, `origin.type: "derived"`) — instead of the Matter
+   * pass-through (`data_model: "matter"`, `endpoints`). Off by default.
+   */
+  derivedNodeConfig?: boolean;
+  /**
+   * Raise `esp.param.identify` into a derived config when the Identify cluster
+   * exists. Off by default; only meaningful with `derivedNodeConfig`.
+   */
+  includeIdentify?: boolean;
+  /**
+   * Publishes `{state: {reported: {params}}}` on a node's shadow update topic
+   * (`$aws/things/<nodeId>/shadow/name/<shadowName>/update`). With it, the SDK
+   * relays every param value it learns for a derived pure Matter node over the
+   * fabric into the node's shadow — the app acting as the node's reporter, so
+   * the cloud and other phones see it like a native node. Optional; without it
+   * derived nodes stay local-only.
+   */
+  shadowReporter?: (
+    nodeId: string,
+    shadowName: string,
+    params: Record<string, Record<string, unknown>>
+  ) => Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -143,19 +167,19 @@ export interface ESPRMNGMatterBaseConfig extends ESPRMNGBaseConfig {
 // ---------------------------------------------------------------------------
 
 /** Request body for issueUserNoC (MatterNOCRequest). */
-export interface ESPRMNGIssueUserNoCRequest {
+export interface ESPRMNeoIssueUserNoCRequest {
   csr: string;
 }
 
 /** Request body for verify with challenge_response (VerifyRequest method 1). */
-export interface ESPRMNGVerifyNodeAssociationRequest {
+export interface ESPRMNeoVerifyNodeAssociationRequest {
   requestId: string;
   challengeResponse: string;
   nodeId: string;
 }
 
 /** Request body for verify with nocsr_elements (VerifyRequest method 2). */
-export interface ESPRMNGAddNodeToMatterFabricRequest {
+export interface ESPRMNeoAddNodeToMatterFabricRequest {
   requestId: string;
   nocsrElements: string;
   attestationChallenge: string;
@@ -164,21 +188,26 @@ export interface ESPRMNGAddNodeToMatterFabricRequest {
 }
 
 /** Request body for confirm (optional capabilities array). */
-export interface ESPRMNGConfirmUserNodeMappingRequest {
+export interface ESPRMNeoConfirmUserNodeMappingRequest {
   requestId: string;
   capabilities?: string[];
 }
 
+/** Retry policy for confirmUserNodeMappingWithRetry. */
+export interface ESPRMNeoConfirmRetryOptions {
+  maxRetries?: number;
+  retryDelayMs?: number;
+}
+
 /**
- * RMNG attestation-based device NOC request (Swagger verify path).
- * Extends the `issueNodeNoC` surface with RMNG-specific fields.
+ * RMNeo attestation-based device NOC request (Swagger verify path).
+ * Extends the `issueNodeNoC` surface with RMNeo-specific fields.
  */
-export interface ESPRMNGIssueNodeNoCRequest
-  extends ESPRMNGAddNodeToMatterFabricRequest {
+export interface ESPRMNeoIssueNodeNoCRequest extends ESPRMNeoAddNodeToMatterFabricRequest {
   /** Native device id for ISSUE_NODE_NOC_RESPONSE. */
   deviceId?: string;
   /**
-   * The CSR-only path is not used on RMNG.
+   * The CSR-only path is not used on RMNeo.
    * Prefer `nocsrElements` + attestation fields via `addNodeToMatterFabric`.
    */
   csr?: string;
@@ -186,26 +215,36 @@ export interface ESPRMNGIssueNodeNoCRequest
   metadata?: Record<string, unknown>;
 }
 
-/** Base confirm request shared by pure and hybrid RMNG Matter nodes. */
-export interface ESPRMNGConfirmCommissioningRequest {
+/** Base confirm request shared by pure and hybrid RMNeo Matter nodes. */
+export interface ESPRMNeoConfirmCommissioningRequest {
   status: string;
   description?: string;
   metadata?: Record<string, unknown>;
 }
 
-/** Confirm a pure Matter node (RMNG cloud confirm API). */
-export interface ESPRMNGConfirmPureMatterNodeRequest
-  extends ESPRMNGConfirmCommissioningRequest {
+/** Confirm a pure Matter node (RMNeo cloud confirm API). */
+export interface ESPRMNeoConfirmPureMatterNodeRequest extends ESPRMNeoConfirmCommissioningRequest {
   nodeType: typeof MatterNodeTypes.PURE_MATTER;
+  /**
+   * RMNeo cloud node id from `/verify` (for pure Matter nodes this equals the
+   * 16-hex matter_node_id). Required for the post-confirm node-config write.
+   */
+  nodeId?: string;
+  /**
+   * 16-hex matter_node_id from the same `/verify`. Supplied so the SDK can
+   * re-check the equality above before a pure-Matter-only cloud write.
+   */
+  matterNodeId?: string;
+  /** Capability tags for `/confirm`; defaults to `["matter"]`. */
+  capabilities?: string[];
 }
 
-/** Confirm an RMNG + Matter hybrid node (verify + confirm on RMNG cloud). */
-export interface ESPRMNGConfirmRmngMatterNodeRequest
-  extends ESPRMNGConfirmCommissioningRequest {
+/** Confirm an RMNeo + Matter hybrid node (verify + confirm on RMNeo cloud). */
+export interface ESPRMNeoConfirmRmneoMatterNodeRequest extends ESPRMNeoConfirmCommissioningRequest {
   nodeType:
-    | typeof MatterNodeTypes.RMNG_MATTER
+    | typeof MatterNodeTypes.RMNEO_MATTER
     | typeof MatterNodeTypes.RAINMAKER_MATTER;
-  rmngNodeId?: string;
+  rmneoNodeId?: string;
   /** Alias for hybrid node id. */
   rainmakerNodeId?: string;
   matterNodeId: string;
@@ -214,9 +253,47 @@ export interface ESPRMNGConfirmRmngMatterNodeRequest
   capabilities?: string[];
 }
 
-export type ESPRMNGConfirmMatterNodeRequest =
-  | ESPRMNGConfirmPureMatterNodeRequest
-  | ESPRMNGConfirmRmngMatterNodeRequest;
+export type ESPRMNeoConfirmMatterNodeRequest =
+  | ESPRMNeoConfirmPureMatterNodeRequest
+  | ESPRMNeoConfirmRmneoMatterNodeRequest;
+
+/** Per-cluster entry in the compressed node-config endpoints map. */
+export interface ESPRMNeoMatterNodeConfigCluster {
+  /** Attribute ids as hex strings (e.g. `["0x0"]`). Omitted when unknown. */
+  a?: string[];
+}
+
+/** Cluster maps for one endpoint (`s` = servers, `c` = clients). */
+export interface ESPRMNeoMatterNodeConfigEndpointClusters {
+  s?: Record<string, ESPRMNeoMatterNodeConfigCluster>;
+  c?: Record<string, ESPRMNeoMatterNodeConfigCluster>;
+}
+
+/** One endpoint in the compressed swagger shape (`dt` = device type hex). */
+export interface ESPRMNeoMatterNodeConfigEndpoint {
+  dt?: string;
+  c?: ESPRMNeoMatterNodeConfigEndpointClusters;
+}
+
+/**
+ * Body for PUT /v1/groups/{gid}/nodes/{nid}/config — the RMNeo cloud metadata
+ * channel for pure Matter nodes (403 unless the node is tagged pure Matter).
+ */
+export interface ESPRMNeoMatterNodeConfigPayload {
+  data_model: "matter";
+  info?: {
+    name?: string;
+    type?: string;
+    fw_version?: string;
+    model?: string;
+  };
+  endpoints: Record<string, ESPRMNeoMatterNodeConfigEndpoint>;
+}
+
+/** Either config form a pure Matter node's PUT /config may carry. */
+export type ESPRMNeoNodeConfigWritePayload =
+  | ESPRMNeoMatterNodeConfigPayload
+  | import("../../mapping/raise").DerivedNodeConfig;
 
 /** Status values for commissioning progress callbacks. */
 export enum ESPCommissioningResponseStatus {
@@ -225,7 +302,7 @@ export enum ESPCommissioningResponseStatus {
   FAILED = "failed",
 }
 
-/** Progress payload from {@link ESPRMNGFabric.startCommissioning}. */
+/** Progress payload from {@link ESPRMNeoFabric!ESPRMNeoFabric.startCommissioning}. */
 export interface ESPCommissioningResponse {
   status: ESPCommissioningResponseStatus;
   description?: string;

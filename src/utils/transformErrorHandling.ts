@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Logger } from "@espressif/rmng-base-sdk";
+import { Logger } from "@espressif/rainmaker-neo-base-sdk";
 import { MatterTransformErrorCodes } from "./constants";
 import { matterTransformErrorMessages } from "./error/errorMessages";
 
@@ -13,7 +13,7 @@ const logger = new Logger("MatterTransform");
 type MatterTransformErrorCode =
   (typeof MatterTransformErrorCodes)[keyof typeof MatterTransformErrorCodes];
 
-type FailSafeBuildContext = Record<string, unknown>;
+export type FailSafeBuildContext = Record<string, unknown>;
 
 type TransformErrorLogContext = FailSafeBuildContext & {
   reason?: string;
@@ -67,9 +67,4 @@ function failSafeBuildAll<T, R>(
   return results;
 }
 
-export { failSafeBuild, failSafeBuildAll, logTransformError };
-export type {
-  MatterTransformErrorCode,
-  FailSafeBuildContext,
-  TransformErrorLogContext,
-};
+export { failSafeBuildAll };

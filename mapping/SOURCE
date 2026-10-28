@@ -1,0 +1,7 @@
+# Provenance of the mapping copy in this SDK (proto-style: the canonical source is the
+# esp-rainmaker-neo-matter-mapping repo; consumers commit a stamped copy plus generated artifacts).
+source_repo: esp-rainmaker-neo-matter-mapping
+source_commit: 7b61c65bc66502388e14bb03b9082b61a271b3a2 (feat/device-vocabulary, mapping 1.2)
+mapping_version: 1.2
+copied: lib/rmng_matter_mapping.json vectors/rmng_matter_mapping.vectors.json
+generated: src/mapping/rmng_matter_mapping.runtime.json (scripts/gen_runtime.py --lib lib/rmng_matter_mapping.json)

@@ -7,29 +7,27 @@
 import {
   APIPathV1,
   ESPSigV4APIManager,
-  ESPRMNGStorage,
-} from "@espressif/rmng-base-sdk";
-import type { ESPRMNGGroup } from "@espressif/rmng-base-sdk";
-import { ESPRMNGFabric } from "../../ESPRMNGFabric";
+} from "@espressif/rainmaker-neo-base-sdk";
+import type { ESPRMNeoGroup } from "@espressif/rainmaker-neo-base-sdk";
+import { ESPRMNeoFabric } from "../../ESPRMNeoFabric";
 import type {
-  ESPRMNGMatterCapabilityResponse,
-  ESPRMNGCreateFabricResponse,
-  ESPRMNGAddGroupCapabilitiesResponse,
+  ESPRMNeoMatterCapabilityResponse,
+  ESPRMNeoCreateFabricResponse,
+  ESPRMNeoAddGroupCapabilitiesResponse,
 } from "../../types/io/output";
 import {
-  FABRIC_DETAILS_STORAGE_KEY_PREFIX,
   FabricValidationErrorMessages,
   MatterAPIPath,
   MatterFabricErrorCodes,
   CREATE_FABRIC_CAPABILITY_MATTER,
   CreateNewFabricBodyKeys,
 } from "../constants";
-import { ESPRMNGMatterFabricError } from "../error/ESPRMNGMatterFabricError";
+import { ESPRMNeoMatterFabricError } from "../error/ESPRMNeoMatterFabricError";
 
 /**
  * Returns groupId from a fabric-like instance or throws with the given message.
  *
- * @param instance - Object that may have a groupId (e.g. ESPRNMGFabric instance).
+ * @param instance - Object that may have a groupId (e.g. ESPRMNeoFabric instance).
  * @param errorMessage - Message to throw when groupId is missing.
  * @returns The groupId string.
  * @throws Error when groupId is missing or empty.
@@ -45,107 +43,65 @@ export function getGroupIdOrThrow(
   return groupId;
 }
 
-/**
- * Persists Matter capability details for a fabric to storage.
- * Uses FABRIC_DETAILS_STORAGE_KEY_PREFIX + groupId as the storage key.
- *
- * @param groupId - Fabric/group ID.
- * @param matter - Matter capability response (fabric_id, root_ca, ipk, CATs).
- */
-export async function persistFabricMatterDetails(
-  groupId: string,
-  matter: ESPRMNGMatterCapabilityResponse
-): Promise<void> {
-  await ESPRMNGStorage.setItem(
-    FABRIC_DETAILS_STORAGE_KEY_PREFIX + groupId,
-    JSON.stringify(matter)
-  );
-}
-
-/** Loads Matter capability details persisted at fabric creation or capability enable. */
-export async function loadPersistedFabricMatterDetails(
-  groupId: string
-): Promise<ESPRMNGMatterCapabilityResponse | undefined> {
-  const raw = await ESPRMNGStorage.getItem(
-    FABRIC_DETAILS_STORAGE_KEY_PREFIX + groupId
-  );
-  if (!raw) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(raw) as ESPRMNGMatterCapabilityResponse;
-  } catch {
-    return undefined;
-  }
-}
-
 type GroupsListWireResponse = {
   groups?: Array<{
     group_id?: string;
-    matter?: ESPRMNGMatterCapabilityResponse;
+    matter?: ESPRMNeoMatterCapabilityResponse;
   }>;
 };
 
 /** Fetches inline `matter` for a group from GET /v1/groups and persists when present. */
 export async function fetchMatterDetailsFromGroupsApi(
   groupId: string
-): Promise<ESPRMNGMatterCapabilityResponse | undefined> {
+): Promise<ESPRMNeoMatterCapabilityResponse | undefined> {
   const api = ESPSigV4APIManager.getInstance();
   const response = await api.request<GroupsListWireResponse>(
     "GET",
     APIPathV1.GROUPS
   );
-  const matter = response.groups?.find((g) => g.group_id === groupId)?.matter;
-  if (matter?.root_ca) {
-    await persistFabricMatterDetails(groupId, matter);
-  }
-  return matter;
+  return response.groups?.find((g) => g.group_id === groupId)?.matter;
 }
 
 /**
- * Enables Matter capability on an existing RMNG group (POST /v1/groups/{groupId}/capabilities).
+ * Enables Matter capability on an existing RMNeo group (POST /v1/groups/{groupId}/capabilities).
  * Persists returned `matter` details to storage when present.
  */
 export async function enableMatterCapabilityOnGroup(
   groupId: string
-): Promise<ESPRMNGMatterCapabilityResponse> {
+): Promise<ESPRMNeoMatterCapabilityResponse> {
   const api = ESPSigV4APIManager.getInstance();
-  const response = await api.request<ESPRMNGAddGroupCapabilitiesResponse>(
+  const response = await api.request<ESPRMNeoAddGroupCapabilitiesResponse>(
     "POST",
     MatterAPIPath.groupCapabilities(groupId),
     {
-      [CreateNewFabricBodyKeys.CAPABILITIES]: [
-        CREATE_FABRIC_CAPABILITY_MATTER,
-      ],
+      [CreateNewFabricBodyKeys.CAPABILITIES]: [CREATE_FABRIC_CAPABILITY_MATTER],
     }
   );
 
   if (!response.matter?.root_ca) {
-    throw new ESPRMNGMatterFabricError(
+    throw new ESPRMNeoMatterFabricError(
       MatterFabricErrorCodes.FABRIC_CONVERSION_FAILED
     );
   }
-
-  await persistFabricMatterDetails(groupId, response.matter);
   return response.matter;
 }
 
-/** Group-like shape used to convert an RMNG group into a Matter fabric. */
-export interface ConvertibleRmngGroup {
+/** Group-like shape used to convert an RMNeo group into a Matter fabric. */
+export interface ConvertibleRmneoGroup {
   groupId: string;
   groupName: string;
   nodeIds?: string[];
-  subgroups?: ESPRMNGGroup[];
-  fabricDetails?: ESPRMNGMatterCapabilityResponse;
+  subgroups?: ESPRMNeoGroup[];
+  fabricDetails?: ESPRMNeoMatterCapabilityResponse;
 }
 
 /**
- * Converts a plain {@link ESPRMNGGroup} into an {@link ESPRMNGFabric} by enabling Matter
+ * Converts a plain {@link ESPRMNeoGroup} into an {@link ESPRMNeoFabric} by enabling Matter
  * capability when needed, or reusing details already on the group, in storage, or on GET /v1/groups.
  */
-export async function convertRmngGroupToMatterFabric(
-  group: ConvertibleRmngGroup
-): Promise<ESPRMNGFabric> {
+export async function convertRmneoGroupToMatterFabric(
+  group: ConvertibleRmneoGroup
+): Promise<ESPRMNeoFabric> {
   const groupId = getGroupIdOrThrow(
     group,
     FabricValidationErrorMessages.GROUP_ID_REQUIRED_CONVERT_TO_FABRIC
@@ -153,21 +109,18 @@ export async function convertRmngGroupToMatterFabric(
 
   const inlineMatter = group.fabricDetails;
   if (inlineMatter?.root_ca) {
-    throw new ESPRMNGMatterFabricError(
+    throw new ESPRMNeoMatterFabricError(
       MatterFabricErrorCodes.FABRIC_CONVERSION_FAILED
     );
   }
 
-  let matter =
-    inlineMatter ??
-    (await loadPersistedFabricMatterDetails(groupId)) ??
-    (await fetchMatterDetailsFromGroupsApi(groupId));
+  let matter = inlineMatter ?? (await fetchMatterDetailsFromGroupsApi(groupId));
 
   if (!matter?.root_ca) {
     matter = await enableMatterCapabilityOnGroup(groupId);
   }
 
-  return new ESPRMNGFabric(
+  return new ESPRMNeoFabric(
     {
       groupId: group.groupId,
       groupName: group.groupName,
@@ -183,8 +136,8 @@ export async function convertRmngGroupToMatterFabric(
  * or a fresh GET /v1/groups response.
  */
 export async function resolveFabricMatterDetails(
-  fabric: ESPRMNGFabric
-): Promise<ESPRMNGMatterCapabilityResponse> {
+  fabric: ESPRMNeoFabric
+): Promise<ESPRMNeoMatterCapabilityResponse> {
   const groupId = getGroupIdOrThrow(
     fabric,
     FabricValidationErrorMessages.GROUP_ID_REQUIRED_GET_FABRIC_DETAILS
@@ -194,32 +147,26 @@ export async function resolveFabricMatterDetails(
     return fabric.fabricDetails;
   }
 
-  const persisted = await loadPersistedFabricMatterDetails(groupId);
-  if (persisted?.root_ca) {
-    return persisted;
-  }
-
   const fromApi = await fetchMatterDetailsFromGroupsApi(groupId);
   if (fromApi?.root_ca) {
     return fromApi;
   }
 
-  throw new ESPRMNGMatterFabricError(MatterFabricErrorCodes.FABRIC_NOT_FOUND);
+  throw new ESPRMNeoMatterFabricError(MatterFabricErrorCodes.FABRIC_NOT_FOUND);
 }
 
 /**
- * Builds an ESPRMNGFabric from the create-fabric API response.
- * Does not persist Matter details; call persistFabricMatterDetails when needed.
+ * Builds an ESPRMNeoFabric from the create-fabric API response.
  *
  * @param response - Response from POST /v1/groups (create fabric).
  * @param groupName - Display name used when creating the fabric.
- * @returns ESPRMNGFabric instance.
+ * @returns ESPRMNeoFabric instance.
  */
 export function buildFabricFromCreateResponse(
-  response: ESPRMNGCreateFabricResponse,
+  response: ESPRMNeoCreateFabricResponse,
   groupName: string
-): ESPRMNGFabric {
-  return new ESPRMNGFabric(
+): ESPRMNeoFabric {
+  return new ESPRMNeoFabric(
     {
       groupId: response.group_id,
       groupName,
@@ -230,7 +177,7 @@ export function buildFabricFromCreateResponse(
   );
 }
 
-/** Group-like shape (e.g. ESPRMNGGroup) used to build an ESPRMNGFabric. */
+/** Group-like shape (e.g. ESPRMNeoGroup) used to build an ESPRMNeoFabric. */
 export interface GroupLikeForFabric {
   groupId: string;
   groupName: string;
@@ -238,16 +185,14 @@ export interface GroupLikeForFabric {
 }
 
 /**
- * Builds an ESPRMNGFabric from a group (e.g. ESPRMNGGroup) without Matter details.
- * Use when the group is not already an ESPRMNGFabric but you need a fabric instance.
+ * Builds an ESPRMNeoFabric from a group (e.g. ESPRMNeoGroup) without Matter details.
+ * Use when the group is not already an ESPRMNeoFabric but you need a fabric instance.
  *
  * @param group - Group with at least groupId and groupName.
- * @returns ESPRMNGFabric instance (no fabricDetails).
+ * @returns ESPRMNeoFabric instance (no fabricDetails).
  */
-export function fabricFromGroup(
-  group: GroupLikeForFabric
-): ESPRMNGFabric {
-  return new ESPRMNGFabric({
+export function fabricFromGroup(group: GroupLikeForFabric): ESPRMNeoFabric {
+  return new ESPRMNeoFabric({
     groupId: group.groupId,
     groupName: group.groupName,
     nodeIds: group.nodeIds,
@@ -255,12 +200,12 @@ export function fabricFromGroup(
 }
 
 /**
- * Creates a minimal ESPRMNGFabric with only groupId set (no name, no Matter details).
+ * Creates a minimal ESPRMNeoFabric with only groupId set (no name, no Matter details).
  * Use as a fallback when group lookup fails or details are unavailable.
  *
  * @param groupId - Fabric/group ID.
- * @returns ESPRMNGFabric instance.
+ * @returns ESPRMNeoFabric instance.
  */
-export function createLightweightFabric(groupId: string): ESPRMNGFabric {
-  return new ESPRMNGFabric({ groupId, groupName: "" });
+export function createLightweightFabric(groupId: string): ESPRMNeoFabric {
+  return new ESPRMNeoFabric({ groupId, groupName: "" });
 }

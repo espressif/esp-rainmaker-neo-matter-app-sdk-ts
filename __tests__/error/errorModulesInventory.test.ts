@@ -5,9 +5,9 @@
  */
 
 import {
-  ESPRMNGMatterCommissioningError,
-  ESPRMNGMatterFabricError,
-  ESPRMNGMatterValidationError,
+  ESPRMNeoMatterCommissioningError,
+  ESPRMNeoMatterFabricError,
+  ESPRMNeoMatterValidationError,
   MatterCommissioningErrorCodes,
   MatterFabricErrorCodes,
   MatterTransformErrorCodes,
@@ -22,15 +22,15 @@ import {
 
 describe("[Unit Test]: error module inventory (RainMaker parity)", () => {
   test("exports three Matter error classes from package entry", () => {
-    expect(ESPRMNGMatterValidationError).toBeDefined();
-    expect(ESPRMNGMatterCommissioningError).toBeDefined();
-    expect(ESPRMNGMatterFabricError).toBeDefined();
+    expect(ESPRMNeoMatterValidationError).toBeDefined();
+    expect(ESPRMNeoMatterCommissioningError).toBeDefined();
+    expect(ESPRMNeoMatterFabricError).toBeDefined();
   });
 
   test("validation error messages cover all MatterValidationErrorCodes", () => {
     for (const code of Object.values(MatterValidationErrorCodes)) {
       expect(matterValidationErrorMessages[code]).toMatch(
-        /^ESPRMNGMatterValidationError:/
+        /^ESPRMNeoMatterValidationError:/
       );
     }
   });
@@ -38,12 +38,12 @@ describe("[Unit Test]: error module inventory (RainMaker parity)", () => {
   test("commissioning and fabric error messages cover their code maps", () => {
     for (const code of Object.values(MatterCommissioningErrorCodes)) {
       expect(matterCommissioningErrorMessages[code]).toMatch(
-        /^ESPRMNGMatterCommissioningError:/
+        /^ESPRMNeoMatterCommissioningError:/
       );
     }
     for (const code of Object.values(MatterFabricErrorCodes)) {
       expect(matterFabricErrorMessages[code]).toMatch(
-        /^ESPRMNGMatterFabricError:/
+        /^ESPRMNeoMatterFabricError:/
       );
     }
   });
@@ -51,17 +51,17 @@ describe("[Unit Test]: error module inventory (RainMaker parity)", () => {
   test("transform error messages cover MatterTransformErrorCodes (warn-only, no class)", () => {
     for (const code of Object.values(MatterTransformErrorCodes)) {
       expect(matterTransformErrorMessages[code]).toMatch(
-        /^ESPRMNGMatterTransformError:/
+        /^ESPRMNeoMatterTransformError:/
       );
     }
   });
 
   test("error classes extend Error and expose code + label", () => {
-    const validationError = new ESPRMNGMatterValidationError("MISSING_CSR");
-    const commissioningError = new ESPRMNGMatterCommissioningError(
+    const validationError = new ESPRMNeoMatterValidationError("MISSING_CSR");
+    const commissioningError = new ESPRMNeoMatterCommissioningError(
       "COMMISSIONING_REQUEST_FAILED"
     );
-    const fabricError = new ESPRMNGMatterFabricError("FABRIC_NOT_FOUND");
+    const fabricError = new ESPRMNeoMatterFabricError("FABRIC_NOT_FOUND");
 
     expect(validationError).toBeInstanceOf(Error);
     expect(commissioningError).toBeInstanceOf(Error);
@@ -71,8 +71,8 @@ describe("[Unit Test]: error module inventory (RainMaker parity)", () => {
     expect(commissioningError.code).toBe("COMMISSIONING_REQUEST_FAILED");
     expect(fabricError.code).toBe("FABRIC_NOT_FOUND");
 
-    expect(validationError.label).toBe("ESPRMNGMatterValidationError");
-    expect(commissioningError.label).toBe("ESPRMNGMatterCommissioningError");
-    expect(fabricError.label).toBe("ESPRMNGMatterFabricError");
+    expect(validationError.label).toBe("ESPRMNeoMatterValidationError");
+    expect(commissioningError.label).toBe("ESPRMNeoMatterCommissioningError");
+    expect(fabricError.label).toBe("ESPRMNeoMatterFabricError");
   });
 });

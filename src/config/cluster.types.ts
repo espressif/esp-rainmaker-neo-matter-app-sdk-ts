@@ -21,6 +21,9 @@ export interface ClusterParamResolver {
   ) => number | Record<string, unknown> | null;
 }
 
+/** Component of the XY color pair an XY-backed hue/saturation param renders. */
+export type XyColorComponent = "hue" | "saturation";
+
 /** Declarative param definition inside a cluster registry entry. */
 export interface ClusterParamDefinition {
   name: string;
@@ -30,14 +33,23 @@ export interface ClusterParamDefinition {
   uiType: string;
   dataType: string;
   resolver: ClusterParamResolver;
-  /** RMNG param properties; defaults to read+write on server clusters. */
+  /** RainMaker param properties; defaults to read+write on server clusters. */
   properties?: string[];
   /** UI control bounds and display hints merged into param `bounds`. */
   meta?: Record<string, unknown>;
-  /** When true, {@link ESPRMNGMatterDeviceParam.setValue} invokes a Matter command instead of writing an attribute. */
+  /** When true, the Matter transport invokes a Matter command instead of writing an attribute. */
   writeAsCommand?: boolean;
   /** Matter command id for one-shot invoke params. */
   matterCommandId?: number;
+  /**
+   * Marks a Color Control hue/saturation param as XY-capable. When attribute
+   * gating would drop it (its HS `valueAttribute` is not advertised) but the
+   * endpoint advertises the CurrentX/CurrentY pair (0x3/0x4) without either HS
+   * attribute (0x0/0x1), the param compiles XY-backed instead: its value
+   * derives from the (CurrentX, CurrentY) pair and writes invoke `MoveToColor`
+   * — `resolver`/`matterCommandId` are bypassed on that backing.
+   */
+  xyColorComponent?: XyColorComponent;
 }
 
 /** Registry entry for a Matter cluster that compiles to UI params. */
@@ -49,7 +61,7 @@ export interface ClusterRegistryEntry {
   defaultOptions?: ClusterParamOption[];
 }
 
-/** App-provided cluster registry keyed by hex cluster id (e.g. `"0x6"`). */
+/** App-provided cluster registry keyed by hex cluster id (e.g. `"0x54"`). */
 export type ClusterConfigMap = Record<string, ClusterRegistryEntry>;
 
 /** Placeholder UI value when a cluster value cannot be resolved yet. */

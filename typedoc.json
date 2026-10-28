@@ -1,16 +1,16 @@
 {
-  "entryPoints": [
-    "src/**/*.ts"
-  ],
-  "exclude": [
-    "src/index.ts"
-  ],
+  "entryPoints": ["src/**/*.ts"],
+  "exclude": ["src/index.ts"],
   "out": "docs",
   "excludePrivate": true,
   "excludeNotDocumented": false,
-  "name": "ESP RainMaker NG Matter SDK",
+  "name": "ESP RainMaker Neo Matter SDK",
   "readme": "README.md",
   "theme": "default",
   "categorizeByGroup": true,
-  "sort": ["source-order"]
+  "sort": ["source-order"],
+  "validation": {
+    "invalidLink": false,
+    "rewrittenLink": false
+  }
 }

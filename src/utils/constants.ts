@@ -4,14 +4,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { APIPathV1 } from "@espressif/rmng-base-sdk";
+import { APIPathV1 } from "@espressif/rainmaker-neo-base-sdk";
 
 /**
  * Matter-specific API paths built on {@link APIPathV1.group}.
  * Node-association verify/confirm paths use `APIPathV1` directly in helpers.
  */
 export const MatterAPIPath = {
-  groupMatterNoc: (groupId: string) => `${APIPathV1.group(groupId)}/matter-nocs`,
+  groupMatterNoc: (groupId: string) =>
+    `${APIPathV1.group(groupId)}/matter-nocs`,
   groupCapabilities: (groupId: string) =>
     `${APIPathV1.group(groupId)}/capabilities`,
 } as const;
@@ -32,33 +33,40 @@ export const MatterValidationErrorCodes = {
   UNSUPPORTED_EVENT_TYPE: "UNSUPPORTED_EVENT_TYPE",
 } as const;
 
+/**
+ * Group access type granted to the current user on a fabric-backed group
+ * (mirrors the base SDK's `GroupUserAccessType` union values).
+ */
+export const GroupAccessTypes = {
+  PRIMARY: "primary",
+  SECONDARY: "secondary",
+  SUBGROUP: "subgroup",
+} as const;
+
 /** Status values for Matter commissioning operations. */
 export const MatterStatusTypes = {
   SUCCESS: "success",
   FAILED: "failed",
-  PENDING: "pending",
 } as const;
 
 /** Commissioning error codes. */
 export const MatterCommissioningErrorCodes = {
   COMMISSIONING_REQUEST_FAILED: "COMMISSIONING_REQUEST_FAILED",
   INVALID_COMMISSIONING_STATE: "INVALID_COMMISSIONING_STATE",
-  FABRIC_PREPARATION_FAILED: "FABRIC_PREPARATION_FAILED",
+  MISSING_FABRIC_CREDENTIALS: "MISSING_FABRIC_CREDENTIALS",
 } as const;
 
 /** Fabric management error codes. */
 export const MatterFabricErrorCodes = {
   FABRIC_NOT_FOUND: "FABRIC_NOT_FOUND",
   FABRIC_CONVERSION_FAILED: "FABRIC_CONVERSION_FAILED",
-  INVALID_FABRIC_CONFIG: "INVALID_FABRIC_CONFIG",
 } as const;
 
 /** Custom Matter error class labels. */
 export const MatterErrorLabels = {
-  ESPRMNGMatterValidationError: "ESPRMNGMatterValidationError",
-  ESPRMNGMatterCommissioningError: "ESPRMNGMatterCommissioningError",
-  ESPRMNGMatterFabricError: "ESPRMNGMatterFabricError",
-  ESPRMNGMatterTransformError: "ESPRMNGMatterTransformError",
+  ESPRMNeoMatterValidationError: "ESPRMNeoMatterValidationError",
+  ESPRMNeoMatterCommissioningError: "ESPRMNeoMatterCommissioningError",
+  ESPRMNeoMatterFabricError: "ESPRMNeoMatterFabricError",
 } as const;
 
 /**
@@ -68,10 +76,9 @@ export const MatterPostMessageTypes = {
   COMMISSIONING_CONFIRMATION_REQUEST: "COMMISSIONING_CONFIRMATION_REQUEST",
   COMMISSIONING_CONFIRMATION_RESPONSE: "COMMISSIONING_CONFIRMATION_RESPONSE",
   ISSUE_NODE_NOC_RESPONSE: "ISSUE_NODE_NOC_RESPONSE",
-  NODE_NOC_REQUEST: "NODE_NOC_REQUEST",
   COMMISSIONING_COMPLETE: "COMMISSIONING_COMPLETE",
-  RMNG_ATTESTATION_CHALLENGE: "RMNG_ATTESTATION_CHALLENGE",
-  RMNG_MATTER_ATTESTATION_DATA: "RMNG_MATTER_ATTESTATION_DATA",
+  RMNEO_ATTESTATION_CHALLENGE: "RMNEO_ATTESTATION_CHALLENGE",
+  RMNEO_MATTER_ATTESTATION_DATA: "RMNEO_MATTER_ATTESTATION_DATA",
 } as const;
 
 /** Progress descriptions emitted during `fabric.startCommissioning()`. */
@@ -86,15 +93,29 @@ export const ESPCommissioningProgressMessages = {
   NODE_CONFIRMATION_FAILED: "Matter node confirmation failed.",
 } as const;
 
-/** Internal identifier used when the SDK builds CDF payloads without an app adaptor id. */
-export const RMNG_MATTER_SDK_NODE_IDENTIFIER = "esprmng-matter-sdk";
-
 /** Error messages when Matter adapter is not configured. */
 export const MatterAdapterError = {
   NOT_CONFIGURED:
-    "Matter commissioning adaptor is not configured. Configure it via ESPRMNGMatterBase.configure() or setMatterCommissioningAdaptor() before commissioning.",
+    "Matter commissioning adaptor is not configured. Configure it via ESPRMNeoMatterBase.configure() or setMatterCommissioningAdaptor() before commissioning.",
   CONTROL_NOT_CONFIGURED:
-    "Matter control adapter is not configured. Configure it via ESPRMNGMatterBase.configure() for local Matter control.",
+    "Matter control adapter is not configured. Configure it via ESPRMNeoMatterBase.configure() for local Matter control.",
+  SUBSCRIPTION_NOT_CONFIGURED:
+    "Matter subscription adapter is not configured. Pass matterSubscriptionAdapter to ESPRMNeoMatterBase.configure() before initializeMatterSubscription().",
+} as const;
+
+/** Why the hybrid `matter_local` leg refused to serve a param read. */
+export const MatterLocalReadDeclined = {
+  /** A cloud leg is present, so the handler can and should fall through to it. */
+  FALLING_BACK:
+    "matter_local serves writes only for this node; falling back for reads",
+  /**
+   * No cloud leg to fall through to. The base SDK registers `mqtt` only once a
+   * shadow reports the node online, so a launch with no network leaves
+   * `matter_local` as the only transport — and a decline aimed at a fallback
+   * that does not exist would surface as the user-visible error.
+   */
+  NO_CLOUD_TRANSPORT:
+    "matter_local serves writes only for this node, and no cloud transport is available to read from",
 } as const;
 
 /** Subscription channel ID for Matter local attribute subscriptions. */
@@ -102,27 +123,10 @@ export const MatterSubscriptionChannelIds = {
   MATTER: "matter",
 } as const;
 
-/** Global channel order for subscription manager (Matter before MQTT). */
-export const GLOBAL_CHANNEL_ORDER = ["matter", "mqtt"] as const;
+/** The base SDK's AWS IoT shadow channel id (a derived node listens on both). */
+export const SHADOW_SUBSCRIPTION_CHANNEL_ID = "mqtt";
 
-/** Defaults used by Matter local discovery subscriptions. */
-export const MatterDiscoveryDefaults = {
-  SERVICE_TYPE: "_matter._tcp.",
-  DOMAIN: "local.",
-} as const;
-
-/** Error messages for ESPRMNGMatterBase operations. */
-export const MatterBaseErrorMessages = {
-  USER_NOT_LOGGED_IN: "User not logged in",
-  /** @param nodeId - Node ID that was not found. */
-  NODE_NOT_FOUND_IN_FABRIC: (nodeId: string) =>
-    `Node ${nodeId} not found in any Matter fabric`,
-} as const;
-
-/** Default device name for Matter params (single-endpoint devices). */
-export const MATTER_SUBSCRIPTION_DEFAULT_DEVICE_NAME = "Light";
-
-/** Event type for RMNG node params changed (Matter attribute updates). */
+/** Event type for RMNeo node params changed (Matter attribute updates). */
 export const MATTER_SUBSCRIPTION_NODE_PARAMS_CHANGED_EVENT =
   "rmaker.event.node_params_changed";
 
@@ -135,79 +139,56 @@ export const MatterSubscriptionErrorMessages = {
  * Matter node classification.
  *
  * - `pureMatter`: local Matter mesh only
- * - `rmngMatter`: RMNG cloud node with Matter support
+ * - `rmneoMatter`: RMNeo cloud node with Matter support
  */
-export enum ESPRMNGMatterNodeType {
+export enum ESPRMNeoMatterNodeType {
   pureMatter = "pure_matter",
-  rmngMatter = "rmng_matter",
+  rmneoMatter = "rmneo_matter",
 }
 
 /** Node types that support Matter subscriptions. */
 export const MatterNodeTypes = {
-  PURE_MATTER: ESPRMNGMatterNodeType.pureMatter,
-  RMNG_MATTER: ESPRMNGMatterNodeType.rmngMatter,
+  PURE_MATTER: ESPRMNeoMatterNodeType.pureMatter,
+  RMNEO_MATTER: ESPRMNeoMatterNodeType.rmneoMatter,
   RAINMAKER_MATTER: "rainmaker_matter",
 } as const;
 
-/** Standard Matter cluster IDs for attribute mapping. */
-export const MatterClusterId = {
-  ON_OFF: 6,
-  LEVEL_CONTROL: 8,
-  COLOR_CONTROL: 768,
-  TEMPERATURE_MEASUREMENT: 1026,
-} as const;
-
-/** Standard Matter attribute IDs within their clusters. */
-export const MatterAttributeId = {
-  ON_OFF: 0,
-  CURRENT_LEVEL: 0,
-  CURRENT_HUE: 0,
-  CURRENT_SATURATION: 1,
-  COLOR_TEMPERATURE_MIREDS: 7,
-  MEASURED_VALUE: 0,
-} as const;
-
-/** RMNG param names for Matter-to-RMNG attribute mapping (single-endpoint devices). */
-export const RMNG_PARAMS = {
-  POWER: "Power",
-  BRIGHTNESS: "Brightness",
-  HUE: "Hue",
-  SATURATION: "Saturation",
-  CCT: "CCT",
-  TEMPERATURE: "Temperature",
-} as const;
-
-/** Error messages for ESPRNMGFabric method validation. */
+/** Error messages for ESPRMNeoFabric method validation. */
 export const FabricValidationErrorMessages = {
   GROUP_ID_REQUIRED_ADD_NODE:
-    "groupId is required on ESPRMNGFabric to add node to fabric",
+    "groupId is required on ESPRMNeoFabric to add node to fabric",
   GROUP_ID_REQUIRED_CONFIRM_MAPPING:
-    "groupId is required on ESPRMNGFabric to confirm user-node mapping",
+    "groupId is required on ESPRMNeoFabric to confirm user-node mapping",
   GROUP_ID_REQUIRED_GET_CSR_NONCE:
-    "groupId is required on ESPRMNGFabric to get CSR nonce",
+    "groupId is required on ESPRMNeoFabric to get CSR nonce",
   REQUEST_ID_NOCSR_ATTESTATION_REQUIRED:
     "requestId, nocsrElements, attestationChallenge and attestationSignature are required",
   REQUEST_ID_CHALLENGE_NODE_ID_REQUIRED:
     "requestId, challengeResponse and nodeId are required for verifyNodeAssociation",
   REQUEST_ID_REQUIRED: "requestId is required for confirmUserNodeMapping",
-  CSR_REQUIRED: "csr is required for issueUserNoC",
   GROUP_ID_REQUIRED_GET_FABRIC_DETAILS:
-    "groupId is required on ESPRMNGFabric to get fabric details",
-  FABRIC_DETAILS_NOT_FOUND:
-    "Matter fabric details not found for this group",
+    "groupId is required on ESPRMNeoFabric to get fabric details",
   GROUP_ID_REQUIRED_CONVERT_TO_FABRIC:
     "groupId is required to convert group to Matter fabric",
-  FABRIC_ALREADY_MATTER_ENABLED:
-    "Group is already a Matter fabric",
+  GROUP_ID_REQUIRED_NODE_CONFIG:
+    "groupId is required on ESPRMNeoFabric for node config operations",
+  NODE_ID_REQUIRED_NODE_CONFIG: "nodeId is required for node config operations",
 } as const;
 
 /**
  * Default capability sent when confirming user-node mapping.
- * "matter" = node is on the group's Matter fabric (RMNG API schema NodeCapabilityInfo:
- * rmng|matter). The matter capability is the correct default for the Matter assoc flow for 
+ * "matter" = node is on the group's Matter fabric (RMNeo API schema NodeCapabilityInfo:
+ * rmneo|matter). The matter capability is the correct default for the Matter assoc flow for
  * pure-Matter node.
  */
 export const DEFAULT_CONFIRM_CAPABILITY = "matter";
+
+/** Default retry policy for confirmUserNodeMappingWithRetry (cloud eventual consistency). */
+export const CONFIRM_RETRY_MAX_ATTEMPTS = 3;
+export const CONFIRM_RETRY_DELAY_MS = 2000;
+
+/** Reported when an earlier confirm already consumed the single-use request. */
+export const CONFIRM_ALREADY_CONFIRMED_MESSAGE = "already confirmed";
 
 /** Request body keys for addNodeToMatterFabric (API snake_case). */
 export const AddNodeToMatterFabricBodyKeys = {
@@ -223,30 +204,12 @@ export const VerifyNodeAssociationBodyKeys = {
   NODE_ID: "node_id",
 } as const;
 
-/** Cluster type for Matter endpoint cluster lookups (server vs client). */
-export const MatterClusterType = {
-  SERVER: "server",
-  CLIENT: "client",
-} as const;
-
-/** Keys used in RMNG node config for Matter endpoint structure. */
+/** Keys used in RMNeo node config for Matter endpoint structure. */
 export const NodeConfigKeys = {
-  CONFIG: "config",
   ENDPOINTS: "endpoints",
   CLUSTERS: "clusters",
   SERVERS: "servers",
   CLIENTS: "clients",
-  NODE_ID: "node_id",
-  CONFIG_VERSION: "config_version",
-} as const;
-
-/** Swagger-compressed Matter endpoint keys (`config.config.endpoints`). */
-export const MatterEndpointKeys = {
-  CLUSTERS: "c",
-  SERVERS: "s",
-  /** Client cluster map under `c` (same letter as clusters at parent level). */
-  CLIENTS: "c",
-  DEVICE_TYPE: "dt",
 } as const;
 
 /** Radix for parsing endpoint/cluster IDs (hex vs decimal). */
@@ -258,21 +221,16 @@ export const PARSE_RADIX = {
 /** Prefix for hex string IDs in config (e.g. "0x0001"). */
 export const HEX_PREFIX = "0x";
 
-/** Default endpoint ID when metadata endpoint has no endpointId. */
-export const DEFAULT_ENDPOINT_ID = 0;
+/** `data_model` value for the RMNeo pure-Matter node config payload. */
+export const MATTER_NODE_CONFIG_DATA_MODEL = "matter" as const;
 
-/** Error messages for ESPRMNGUser method validation. */
+/** Error messages for ESPRMNeoUser method validation. */
 export const UserValidationErrorMessages = {
   GROUP_ID_REQUIRED_GET_FABRIC_BY_ID: "groupId is required for getFabricById",
   NAME_REQUIRED_GET_FABRIC_BY_NAME: "name is required for getFabricByName",
   GROUP_ID_REQUIRED_PREPARE_FABRIC:
     "groupId is required for prepareFabricForMatterCommissioning",
-  NODE_ID_REQUIRED_GET_NODE_DETAILS:
-    "nodeId is required for getNodeDetails",
 } as const;
-
-/** Storage key prefix for fabric Matter details (ESPRMNGStorage). */
-export const FABRIC_DETAILS_STORAGE_KEY_PREFIX = "fabricDetails_";
 
 /** Request body keys for createNewFabric (API snake_case). */
 export const CreateNewFabricBodyKeys = {
@@ -283,14 +241,53 @@ export const CreateNewFabricBodyKeys = {
 /** Capability value for creating a Matter-enabled fabric. */
 export const CREATE_FABRIC_CAPABILITY_MATTER = "matter";
 
-/** Matter LevelControl attribute range (0–254). */
-export const MATTER_LEVEL_MAX = 254;
-
-/** MQTT transport key for cloud connectivity. */
-export const MQTT_TRANSPORT_KEY = "mqtt";
-
 /** Local Matter control transport key. Local always takes priority over MQTT for control. */
 export const MATTER_LOCAL_TRANSPORT_KEY = "matter_local";
+
+/**
+ * Clusters whose compiled params are filtered by the attribute list the device
+ * advertises — and therefore the only clusters worth an `AttributeList` read
+ * when the topology is recovered from the device.
+ *
+ * ColorControl (0x300) is the one registry cluster whose params (Hue /
+ * Saturation / CCT) are FEATURE-gated on real hardware: an XY- or CCT-only
+ * light carries the cluster but not the Hue/Saturation attributes.
+ */
+export const MATTER_ATTRIBUTE_GATED_CLUSTER_IDS: readonly number[] = [0x300];
+
+/**
+ * Color Control (0x300) ids for the XY-compound color backing: a hue or
+ * saturation param on an XY-only light derives from the (CurrentX, CurrentY)
+ * pair and writes through MoveToColor — neither is a per-attribute mapping,
+ * so these live here rather than in the app registry.
+ */
+export const MatterXyColorControl = {
+  CLUSTER_ID: 0x300,
+  CURRENT_HUE_ATTRIBUTE: 0x0,
+  CURRENT_SATURATION_ATTRIBUTE: 0x1,
+  CURRENT_X_ATTRIBUTE: 0x3,
+  CURRENT_Y_ATTRIBUTE: 0x4,
+  MOVE_TO_COLOR_COMMAND_ID: 0x7,
+  /** Hue assumed when a saturation write lands before any state is known. */
+  DEFAULT_HUE_DEG: 0,
+  /** Saturation assumed when a hue write lands before any state is known. */
+  DEFAULT_SATURATION_PCT: 100,
+} as const;
+
+/**
+ * Descriptor cluster reads that recover a node's endpoint topology from the
+ * device itself — for a hybrid whose commissioning metadata was captured on
+ * another phone, so this one has none. `ATTRIBUTE_LIST` is the global
+ * attribute every cluster carries.
+ */
+export const MatterDescriptorRead = {
+  CLUSTER_ID: 0x1d,
+  DEVICE_TYPE_LIST: 0x0,
+  SERVER_LIST: 0x1,
+  PARTS_LIST: 0x3,
+  ATTRIBUTE_LIST: 0xfffb,
+  ROOT_ENDPOINT_ID: 0,
+} as const;
 
 /** Default device name for Matter nodes when no name is provided. */
 export const DEFAULT_MATTER_DEVICE_NAME = "Matter Device";
@@ -316,50 +313,6 @@ export const MATTER_DEVICE_TYPE_TO_RAINMAKER: Record<number, string> = {
   45: "esp.device.air-purifier",
 };
 
-/** Matter device types that support level control (brightness). */
-export const MATTER_DEVICE_TYPES_WITH_LEVEL = [257, 267, 268, 269] as const;
-
-/** Matter device types that support color control (hue/saturation). */
-export const MATTER_DEVICE_TYPES_WITH_COLOR = [268] as const;
-
-/** CDFdevice types for endpoint-based device building. */
-export const CDFDeviceType = {
-  LIGHTBULB: "esp.device.lightbulb",
-  SWITCH: "esp.device.switch",
-} as const;
-
-/** CDFparam types for Matter attribute mapping. */
-export const CDFParamType = {
-  POWER: "esp.param.power",
-  BRIGHTNESS: "esp.param.brightness",
-  HUE: "esp.param.hue",
-  SATURATION: "esp.param.saturation",
-} as const;
-
-/** CDFdata types for param descriptors. */
-export const CDFDataType = {
-  BOOL: "bool",
-  INT: "int",
-} as const;
-
-/** CDFUI types for param display. */
-export const CDFUiType = {
-  TOGGLE: "esp.ui.toggle",
-  SLIDER: "esp.ui.slider",
-} as const;
-
-/** CDFparam properties (read/write). */
-export const CDFParamProperties = ["read", "write"] as const;
-
-/** Bounds for level/hue/saturation params (0–MATTER_LEVEL_MAX). */
-export const CDFLevelBounds = { min: 0, max: MATTER_LEVEL_MAX } as const;
-
-/** Node type values in buildESPRMNGMatterNode payload. */
-export const BuildMatterNodePayloadType = {
-  PURE_MATTER: "pure_matter",
-  RMNG_MATTER_NODE: "rmng matter node",
-} as const;
-
 /** Default config values for pure-Matter fallback nodes (no cloud config). */
 export const PureMatterFallbackConfig = {
   CONFIG_VERSION: "0",
@@ -368,21 +321,7 @@ export const PureMatterFallbackConfig = {
   FIRMWARE_VERSION: "unknown",
 } as const;
 
-/** Metadata keys used in buildESPRMNGMatterNode payload. */
-export const BuildMatterNodeMetadataKeys = {
-  MATTER: "Matter",
-  GROUP_ID: "groupId",
-  MATTER_NODE_ID: "matter_node_id",
-} as const;
-
-/** RMNG param `dataType` values for Matter cluster params. */
-export const MatterParamDataType = {
-  JSON: "json",
-  OBJECT: "object",
-  STRING: "string",
-} as const;
-
-/** RMNG param `properties` values for Matter cluster params. */
+/** RMNeo param `properties` values for Matter cluster params. */
 export const MatterParamProperty = {
   READ: "read",
   WRITE: "write",
@@ -399,16 +338,7 @@ export type MatterClusterSide =
 
 /** Error codes for non-fatal Matter node-config transform failures. */
 export const MatterTransformErrorCodes = {
-  SERVICE_PARAM_TRANSFORM_FAILURE: "SERVICE_PARAM_TRANSFORM_FAILURE",
-  DEVICE_PARAM_TRANSFORM_FAILURE: "DEVICE_PARAM_TRANSFORM_FAILURE",
   DEVICE_TRANSFORM_FAILURE: "DEVICE_TRANSFORM_FAILURE",
-  DEVICE_INSTANTIATION_FAILURE: "DEVICE_INSTANTIATION_FAILURE",
-  SERVICE_TRANSFORM_FAILURE: "SERVICE_TRANSFORM_FAILURE",
-  NODE_CONFIG_DEVICES_TRANSFORM_FAILURE: "NODE_CONFIG_DEVICES_TRANSFORM_FAILURE",
-  NODE_CONFIG_SERVICES_TRANSFORM_FAILURE: "NODE_CONFIG_SERVICES_TRANSFORM_FAILURE",
-  ATTRIBUTE_READ_FAILURE: "ATTRIBUTE_READ_FAILURE",
-  NODE_MAPPING_PARTIAL_FAILURE: "NODE_MAPPING_PARTIAL_FAILURE",
-  UNSUPPORTED_MATTER_NODE_DATA: "UNSUPPORTED_MATTER_NODE_DATA",
 } as const;
 
 /** Service type for root endpoint metadata clusters. */
@@ -416,4 +346,3 @@ export const MatterMetadataServiceName = "Matter Metadata";
 
 /** Service type for root endpoint metadata clusters. */
 export const MatterMetadataServiceType = "matter.metadata";
-

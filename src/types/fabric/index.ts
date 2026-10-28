@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ESPRMNGGroup } from "@espressif/rmng-base-sdk";
-import type { ESPRMNGMatterCapabilityResponse } from "../io/output";
+import type { ESPRMNeoGroup } from "@espressif/rainmaker-neo-base-sdk";
+import type { ESPRMNeoMatterCapabilityResponse } from "../io/output";
 
 /** Matter fabric security and configuration details (camelCase SDK shape). */
-interface ESPRMNGFabricDetails {
+interface ESPRMNeoFabricDetails {
   rootCa: string;
   groupCatIdAdmin: string;
   groupCatIdOperate: string;
@@ -18,13 +18,13 @@ interface ESPRMNGFabricDetails {
   fabricId?: string;
 }
 
-/** Matter-capable RMNG group / fabric. */
-interface ESPRMNGFabricInterface extends ESPRMNGGroup {
-  fabricDetails?: ESPRMNGMatterCapabilityResponse;
+/** Matter-capable RMNeo group / fabric. */
+interface ESPRMNeoFabricInterface extends ESPRMNeoGroup {
+  fabricDetails?: ESPRMNeoMatterCapabilityResponse;
 }
 
 /** Cloud node-association request returned after device NOC issuance. */
-interface ESPRMNGMatterCommissioningRequestInterface {
+interface ESPRMNeoMatterCommissioningRequestInterface {
   requestId: string;
   groupId: string;
   status: string;
@@ -33,7 +33,7 @@ interface ESPRMNGMatterCommissioningRequestInterface {
 }
 
 export {
-  ESPRMNGFabricInterface,
-  ESPRMNGFabricDetails,
-  ESPRMNGMatterCommissioningRequestInterface,
+  ESPRMNeoFabricInterface,
+  ESPRMNeoFabricDetails,
+  ESPRMNeoMatterCommissioningRequestInterface,
 };

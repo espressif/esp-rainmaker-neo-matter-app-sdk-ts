@@ -15,7 +15,7 @@ workflow:
 
 # Define variables
 variables:
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
   # used by send-test-results.js
   SMTP_PORT: "587"
@@ -42,6 +42,27 @@ cache:
     - .npm/
     - node_modules/
   policy: pull-push
+
+# Fast offline gate — lint and typecheck (src + tests). Everything here is
+# network-free and secret-free; it runs in parallel with unit_tests.
+offline_gates:
+  stage: test
+  before_script:
+    - npm ci
+  script:
+    - echo -e "${ANSI_BOLD_ITALIC_CODE}Lint...${ANSI_RESET_CODE}"
+    - npm run lint
+    - echo -e "${ANSI_BOLD_ITALIC_CODE}Typecheck (src + tests)...${ANSI_RESET_CODE}"
+    - npm run typecheck
+  rules:
+    # MR pipelines targeting pre-release, and tag pipelines (a type error must
+    # not reach npm publish).
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "pre-release"'
+      when: on_success
+    - if: "$CI_COMMIT_TAG"
+      when: on_success
+  # No retry override: these steps are deterministic and offline — a failure
+  # is a real failure. Infra retries come from the `default` block.
 
 # Run unit tests with generation of code coverage report
 unit_tests:
@@ -93,12 +114,10 @@ unit_tests:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "pre-release"'
       when: on_success # Explicitly run on success within the pipeline
     # No other rules needed, workflow:rules controls pipeline creation
-  retry:
-    max: 2
-    when:
-      - runner_system_failure
-      - stuck_or_timeout_failure
-      - script_failure
+  # No retry on script_failure — unit tests are offline and
+  # deterministic, so a failure that "passes on retry" is a flaky test being
+  # hidden, not an infrastructure hiccup. Infra retries (runner failure,
+  # timeout) are inherited from the `default` block.
   after_script:
     - rm -f .env.test
 
@@ -127,7 +146,7 @@ publish_package:
   stage: publish
   before_script:
     - npm config set registry https://registry.npmjs.org/
-     # Configure NPM authentication
+      # Configure NPM authentication
     - echo "//registry.npmjs.org/:_authToken=${NPM_AUTH_TOKEN}" > .npmrc
     - npm ci
   script:
