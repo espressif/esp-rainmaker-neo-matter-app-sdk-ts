@@ -5,78 +5,126 @@
  */
 
 import {
-  ESPRMNGFabric,
-  ESPRMNGMatterBase,
-  ESPRMNGMatterCommissioningRequest,
-  ESPRMNGMatterDevice,
-  ESPRMNGMatterDeviceParam,
-  ESPRMNGMatterCommissioningError,
-  ESPRMNGMatterFabricError,
-  ESPRMNGMatterValidationError,
-  ESPRMNGMatterNodeStorage,
-  MATTER_NODES_STORAGE_KEY,
-  MATTER_PARAM_VALUE_UNKNOWN,
-  registerClusterConfig,
-  ESPRMNGMatterNode,
-  resolveRmngNodeCapabilityContext,
+  ESPRMNeoFabric,
+  ESPRMNeoMatterBase,
+  ESPRMNeoMatterCommissioningRequest,
+  ESPRMNeoMatterCommissioningError,
+  ESPRMNeoMatterFabricError,
+  ESPRMNeoMatterValidationError,
+  MatterValidationErrorCodes,
+  MatterCommissioningErrorCodes,
+  MatterFabricErrorCodes,
 } from "../src";
 import * as RootExports from "../src";
 
-describe("[Unit Test]: RMNG Matter SDK Exports", () => {
+describe("[Unit Test]: RMNeo Matter SDK Exports", () => {
   test("should export main classes", () => {
-    expect(ESPRMNGFabric).toBeDefined();
-    expect(ESPRMNGMatterBase).toBeDefined();
-    expect(ESPRMNGMatterCommissioningRequest).toBeDefined();
+    expect(ESPRMNeoFabric).toBeDefined();
+    expect(ESPRMNeoMatterBase).toBeDefined();
+    expect(ESPRMNeoMatterCommissioningRequest).toBeDefined();
   });
 
   test("should export error classes", () => {
-    expect(ESPRMNGMatterValidationError).toBeDefined();
-    expect(ESPRMNGMatterCommissioningError).toBeDefined();
-    expect(ESPRMNGMatterFabricError).toBeDefined();
+    expect(ESPRMNeoMatterValidationError).toBeDefined();
+    expect(ESPRMNeoMatterCommissioningError).toBeDefined();
+    expect(ESPRMNeoMatterFabricError).toBeDefined();
 
-    const validationError = new ESPRMNGMatterValidationError(
+    const validationError = new ESPRMNeoMatterValidationError(
       "MISSING_MATTER_VENDOR_ID"
     );
-    const commissioningError = new ESPRMNGMatterCommissioningError(
+    const commissioningError = new ESPRMNeoMatterCommissioningError(
       "INVALID_COMMISSIONING_STATE"
     );
-    const fabricError = new ESPRMNGMatterFabricError("FABRIC_NOT_FOUND");
+    const fabricError = new ESPRMNeoMatterFabricError("FABRIC_NOT_FOUND");
 
     expect(validationError).toBeInstanceOf(Error);
     expect(commissioningError).toBeInstanceOf(Error);
     expect(fabricError).toBeInstanceOf(Error);
-
-    expect(validationError.message).toContain("Matter Vendor ID");
-    expect(commissioningError.message).toContain("commissioning");
-    expect(fabricError.message).toContain("fabric");
 
     expect(validationError.code).toBe("MISSING_MATTER_VENDOR_ID");
     expect(commissioningError.code).toBe("INVALID_COMMISSIONING_STATE");
     expect(fabricError.code).toBe("FABRIC_NOT_FOUND");
   });
 
-  test("should export device/param classes and cluster registry", () => {
-    expect(ESPRMNGMatterDevice).toBeDefined();
-    expect(ESPRMNGMatterDeviceParam).toBeDefined();
-    expect(ESPRMNGMatterNodeStorage).toBeDefined();
-    expect(MATTER_NODES_STORAGE_KEY).toBe("espressif.matter.stored_nodes");
-    expect(MATTER_PARAM_VALUE_UNKNOWN).toBe("unknown");
-    expect(typeof registerClusterConfig).toBe("function");
+  test("should export error code maps", () => {
+    expect(MatterValidationErrorCodes).toBeDefined();
+    expect(MatterCommissioningErrorCodes).toBeDefined();
+    expect(MatterFabricErrorCodes).toBeDefined();
   });
 
-  test("ESPRMNGMatterBase has basic static API", () => {
-    expect("matterVendorId" in ESPRMNGMatterBase).toBe(true);
-    expect(typeof ESPRMNGMatterBase.configure).toBe("function");
-    expect(typeof ESPRMNGMatterBase.setMatterCommissioningAdaptor).toBe("function");
-    expect(typeof ESPRMNGMatterBase.buildESPRMNGMatterNode).toBe("function");
+  test("ESPRMNeoMatterBase has basic static API", () => {
+    expect(typeof ESPRMNeoMatterBase.configure).toBe("function");
+    expect(typeof ESPRMNeoMatterBase.setMatterCommissioningAdaptor).toBe(
+      "function"
+    );
+    expect(typeof ESPRMNeoMatterBase.requireMatterCommissioningAdaptor).toBe(
+      "function"
+    );
+    expect(typeof ESPRMNeoMatterBase.initializeMatterSubscription).toBe(
+      "function"
+    );
+    expect(typeof ESPRMNeoMatterBase.getMatterSubscriptionChannel).toBe(
+      "function"
+    );
+    expect(ESPRMNeoMatterBase.MATTER_SUBSCRIPTION_CHANNEL_ID).toBe("matter");
+  });
+
+  test("exports the pure-Matter node surface", () => {
+    const exports = RootExports as Record<string, unknown>;
+    for (const name of [
+      "ESPRMNeoMatterNode",
+      "MatterSubscriptionChannel",
+      "MatterLocalTransport",
+      "isMatterSubscribableNode",
+      "registerClusterConfig",
+      "setClusterConfig",
+      "getClusterConfig",
+      "clearClusterConfig",
+      "getClusterRegistryEntry",
+      "encodeClusterParamValue",
+      "MATTER_PARAM_VALUE_UNKNOWN",
+      "resolveRmneoNodeCapabilityContext",
+      "isRmneoPureMatterCapability",
+      "isRmneoHybridMatterCapability",
+      "isMatterOperationalHexNodeId",
+      "buildMatterNodeConfigPayload",
+      "resolveConfirmNodeType",
+      "registerMatterNodes",
+      "setMatterNodeLocalTransport",
+      "clearMatterNodeLocalTransport",
+      "hydrateHybridLocalControlFromDevice",
+      "attachHybridMatterLocalControlFromDevice",
+      "readMatterEndpointTopology",
+      "ESPRMNeoMatterNodeType",
+      "MATTER_LOCAL_TRANSPORT_KEY",
+      "MATTER_CROSS_CLUSTER_INVOKE_MARKER",
+      "ESPRMNeoMatterEventType",
+    ]) {
+      expect(exports[name]).toBeDefined();
+    }
+  });
+
+  test("fabric prototype carries the pure-Matter methods", () => {
+    const proto = ESPRMNeoFabric.prototype as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(typeof proto.setNodeConfig).toBe("function");
+    expect(typeof proto.getNodeConfig).toBe("function");
+    expect(typeof proto.getNodesWithDetails).toBe("function");
+    expect(typeof proto.getNodeDetails).toBe("function");
+    expect(typeof proto.confirmUserNodeMappingWithRetry).toBe("function");
   });
 
   test("does not export internal transform/build helpers from the root barrel", () => {
-    expect(ESPRMNGMatterNode).toBeDefined();
-    expect(resolveRmngNodeCapabilityContext).toBeDefined();
-    expect((RootExports as { buildNodeConfig?: unknown }).buildNodeConfig).toBeUndefined();
-    expect((RootExports as { buildESPRMNGMatterNode?: unknown }).buildESPRMNGMatterNode).toBeUndefined();
-    expect((RootExports as { transformGroupNodes?: unknown }).transformGroupNodes).toBeUndefined();
-    expect((RootExports as { registerMatterNode?: unknown }).registerMatterNode).toBeUndefined();
+    expect(
+      (RootExports as { buildNodeConfig?: unknown }).buildNodeConfig
+    ).toBeUndefined();
+    expect(
+      (RootExports as { transformGroupNodes?: unknown }).transformGroupNodes
+    ).toBeUndefined();
+    expect(
+      (RootExports as { registerMatterNode?: unknown }).registerMatterNode
+    ).toBeUndefined();
   });
 });

@@ -7,4 +7,4 @@
 export {
   transformGroupInstance as transformGroup,
   partitionGroupsAndFabrics,
-} from "../../services/ESPRMNGMatterHelpers/TransformGroupsResponse";
+} from "../../services/ESPRMNeoMatterHelpers/TransformGroupsResponse";

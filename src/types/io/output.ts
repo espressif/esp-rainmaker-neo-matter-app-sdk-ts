@@ -8,19 +8,45 @@ import type {
   ESPAPIResponse,
   ESPNodeGroup,
   SuccessResponse,
-} from "@espressif/rmng-base-sdk";
+} from "@espressif/rainmaker-neo-base-sdk";
+
+/** Per-capability detail records for a node (`capability_details` sibling map). */
+export interface ESPRMNeoNodeCapabilityDetails {
+  matter?: {
+    matter_node_id?: string;
+    is_rainmaker?: boolean;
+    rainmaker_node_id?: string;
+    [key: string]: unknown;
+  };
+  rmng?: Record<string, unknown>;
+  [key: string]: Record<string, unknown> | undefined;
+}
+
+/**
+ * Real RMNeo wire shape for a `node_details` entry: `capabilities` is an ARRAY
+ * of capability names (`rmng` | `matter`) with data in a sibling
+ * `capability_details` map. (The base SDK's `NodeCapabilityInfo` still types
+ * `capabilities` as a keyed object — corrected here; parsers tolerate both via
+ * `resolveRmneoNodeCapabilityContext`.)
+ */
+export interface ESPRMNeoNodeCapabilityInfo {
+  /**
+   * Real wire shape is `string[]`; the legacy shape (still used by the base
+   * SDK's `NodeCapabilityInfo`) keyed this object by capability name.
+   */
+  capabilities?: string[] | Record<string, Record<string, unknown>>;
+  capability_details?: ESPRMNeoNodeCapabilityDetails;
+}
 
 /** Group from API with optional node_details and Matter capability. */
 export type ESPNodeGroupWithExtras = ESPNodeGroup & {
-  node_details?: Record<
-    string,
-    { capabilities?: Record<string, Record<string, unknown>> }
-  >;
-  matter?: ESPRMNGMatterCapabilityResponse;
+  node_details?: Record<string, ESPRMNeoNodeCapabilityInfo>;
+  matter?: ESPRMNeoMatterCapabilityResponse;
 };
 
 /** Response from POST /v1/groups/{groupId}/node-assoc-requests (InitiateResponse). */
-export type GetCSRNonceResponse = import("@espressif/rmng-base-sdk").InitiateNodeAssociationResponse;
+export type GetCSRNonceResponse =
+  import("@espressif/rainmaker-neo-base-sdk").InitiateNodeAssociationResponse;
 
 /**
  * Response from POST verify with challenge_response body.
@@ -49,7 +75,7 @@ export type VerifyNodeAssociationResponse =
   | VerifyMatterResponse;
 
 /** Matter fabric capability (fabric_id, root_ca, ipk, CATs). Aligns with MatterCapabilityResponse. */
-export interface ESPRMNGMatterCapabilityResponse {
+export interface ESPRMNeoMatterCapabilityResponse {
   fabric_id?: string;
   root_ca?: string;
   ipk?: string;
@@ -58,46 +84,60 @@ export interface ESPRMNGMatterCapabilityResponse {
   message?: string;
 }
 
-/** Response from POST /v1/groups/{groupId}/matter-nocs (MatterNOCResponse). */
-export interface ESPRMNGIssueUserNoCResponse extends ESPAPIResponse {
+/**
+ * Response from POST /v1/groups/{groupId}/matter-nocs (MatterNOCResponse).
+ *
+ * The cloud returns `matter_node_id` — the controller node id assigned to this
+ * user's NoC on the fabric (derived per user + CSR key; the NOC carries the
+ * admin CAT for primary members, the operate CAT for shared/secondary members).
+ * `matter_user_id` is the legacy RainMaker name for the same value;
+ * `issueUserNoC` mirrors the id onto both fields so consumers can read either.
+ */
+export interface ESPRMNeoIssueUserNoCResponse extends ESPAPIResponse {
   noc: string;
-  matter_user_id: string;
+  matter_node_id?: string;
+  matter_user_id?: string;
   message?: string;
 }
 
 /** Response from confirmMatterNodeCommissioning for pure Matter nodes. */
-export interface ESPRMNGConfirmCommissioningResponse {
+export interface ESPRMNeoConfirmCommissioningResponse {
   status: string;
   description: string;
+  /**
+   * Pure Matter only: whether the post-confirm node-config PUT landed.
+   * `false` lets the app persist a pending marker and re-push on next sync.
+   * Absent on failed/hybrid confirms and when no metadata/nodeId was supplied.
+   */
+  nodeConfigPushed?: boolean;
 }
 
-/** Response from confirmMatterNodeCommissioning for RMNG + Matter hybrid nodes. */
-export interface ESPRMNGConfirmRmngMatterNodeResponse
-  extends ESPRMNGConfirmCommissioningResponse {
-  isRmngNode?: boolean;
-  rmngNodeId?: string;
+/** Response from confirmMatterNodeCommissioning for RMNeo + Matter hybrid nodes. */
+export interface ESPRMNeoConfirmRmneoMatterNodeResponse extends ESPRMNeoConfirmCommissioningResponse {
+  isRmneoNode?: boolean;
+  rmneoNodeId?: string;
   matterNodeId?: string;
   nodeMetadata?: Record<string, unknown>;
 }
 
-/** Challenge-auth result for hybrid RMNG Matter node confirmation. */
-export interface ESPRMNGChallengeAuthResult {
+/** Challenge-auth result for hybrid RMNeo Matter node confirmation. */
+export interface ESPRMNeoChallengeAuthResult {
   status: string;
   description: string;
-  isRmngNode: boolean;
-  rmngNodeId: string;
+  isRmneoNode: boolean;
+  rmneoNodeId: string;
   matterNodeId: string;
   nodeMetadata: Record<string, unknown>;
 }
 
 /** Response from POST /v1/groups with Matter capability (CreateGroupResponse). */
-export interface ESPRMNGCreateFabricResponse extends ESPAPIResponse {
+export interface ESPRMNeoCreateFabricResponse extends ESPAPIResponse {
   group_id: string;
-  matter?: ESPRMNGMatterCapabilityResponse;
+  matter?: ESPRMNeoMatterCapabilityResponse;
   message?: string;
 }
 
 /** Response from POST /v1/groups/{groupId}/capabilities (AddGroupCapabilitiesResponse). */
-export interface ESPRMNGAddGroupCapabilitiesResponse extends ESPAPIResponse {
-  matter?: ESPRMNGMatterCapabilityResponse;
+export interface ESPRMNeoAddGroupCapabilitiesResponse extends ESPAPIResponse {
+  matter?: ESPRMNeoMatterCapabilityResponse;
 }

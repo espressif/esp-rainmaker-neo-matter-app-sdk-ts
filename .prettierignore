@@ -9,3 +9,10 @@
 
 # License
 LICENSE
+
+# Mapping copies: mapping/ is the stamped source + golden vectors, the runtime
+# JSON is generated from it by gen_mapping_table.py; both stay byte-identical
+# to the mapping repo / generator output. Anchored so src/mapping/*.ts is still
+# formatted.
+/mapping/
+src/mapping/rmng_matter_mapping.runtime.json

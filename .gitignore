@@ -1,36 +1,23 @@
-# Node modules
+# Dependencies
 /node_modules/
 
-# env file need to run test
-.env.test
-
-# Test credentials file (contains sensitive user credentials)
-test-credentials.json
-
-# Build artifacts
+# Build, docs and test output
 /dist/
-
-# Documentation artifacts
 /docs/
-
-# rollup
-.rollup.cache
-buildMeta
-
-# Test coverage
 /coverage/
-
-# Miscellaneous
-*.cache
-*.tgz
-.DS_Store
-.vscode
-.idea
-.npm/
-*.log
-**/.DS_Store
 junit.xml
+*.tgz
+*.log
 
-.npmrc
+# Local secrets: test credentials (.env.test.example is the template) and npm auth
 .env
 .env.test
+.npmrc
+
+# CI caches (see .gitlab-ci.yml NPM_CONFIG_CACHE)
+.npm/
+
+# Editors and OS
+.vscode
+.idea
+.DS_Store

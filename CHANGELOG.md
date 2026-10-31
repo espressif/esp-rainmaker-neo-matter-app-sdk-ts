@@ -3,87 +3,59 @@
 All notable changes to this project will be documented in this file.  
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and follows the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
-## [v1.1.0]
+## [1.0.0]
+
+First public release of `@espressif/rainmaker-neo-matter-sdk`: the Matter layer on top of the ESP RainMaker Neo base SDK, covering fabric management, commissioning, certificate handling, pure-Matter node modelling, local control over the Matter fabric and real-time updates.
 
 ### Added
 
-- **Fabric Management:**
-  - `getFabricDetails` — Retrieve detailed fabric information including nodes and metadata.
-  - `getNodesWithDetails` — Fetch all nodes in a fabric along with their metadata.
-  - `issueNodeNoC` — Issue a Node Operational Certificate for a node during commissioning.
-  - `startCommissioning` — Kick off the full Matter commissioning flow for a fabric.
-  - `verifyNodeAssociation` — Verify a node's association with the current user's fabric.
+#### Fabric Management
 
-- **Group Management:**
-  - `convertToFabric` — Convert an existing group into a Matter fabric.
-  - `getGroups` — Fetch the current user's groups.
+- `ESPRMNeoUser.createNewFabric`, `getFabricById`, `getFabricByName` — create and look up Matter fabrics tied to the current user.
+- `ESPRMNeoUser.getGroups` — returns Matter-capable groups as `ESPRMNeoFabric` instances alongside plain groups.
+- `ESPRMNeoGroup.convertToFabric` and `ESPRMNeoUser.prepareFabricForMatterCommissioning` — promote a group to a Matter fabric and make it ready for commissioning.
+- `ESPRMNeoFabric.getFabricDetails` — fabric metadata including root CA, IPK and node membership.
 
-- **User & Events:**
-  - `getNodeDetails` — Fetch node details for the current user.
-  - `EventSubscriptionModel` — Subscribe/unsubscribe/trigger handlers for user-scoped events.
+#### Matter Commissioning
 
-- **Matter Commissioning:**
-  - `ESPRMNGMatterCommissioningRequest` — Class representing an in-flight commissioning request.
-  - `confirmMatterNodeCommissioning` — Confirm commissioning completion for a Matter node.
+- `ESPRMNeoFabric.initiateNodeAssociation` (alias `getCSRNonce`), `verifyNodeAssociation`, `addNodeToMatterFabric` — the node-association and attestation exchange against `/v1/groups/{groupId}/node-assoc-requests`.
+- `ESPRMNeoFabric.issueUserNoC` and `issueNodeNoC` — controller and device Node Operational Certificate issuance; `issueNodeNoC` returns an `ESPRMNeoMatterCommissioningRequest`.
+- `ESPRMNeoFabric.confirmUserNodeMapping` / `confirmUserNodeMappingWithRetry` and `ESPRMNeoMatterCommissioningRequest.confirmMatterNodeCommissioning` — confirm the commissioned node. Pure Matter nodes are tagged `capabilities: ["matter"]`; hybrid RainMaker + Matter nodes are recognised from the commissioning metadata and confirmed without the tag.
+- `ESPRMNeoFabric.startCommissioning` — the SDK-driven flow for platforms whose native controller hands the whole sequence to the SDK, with typed progress events and a typed `MISSING_FABRIC_CREDENTIALS` error.
+- After a successful confirm the SDK writes the node's config to the cloud on a best-effort basis with bounded retries over the cloud's confirm-to-config consistency window; commissioning never fails because of it.
 
-- **Matter Device & Param Model:**
-  - `ESPRMNGMatterDevice`, `ESPRMNGMatterDeviceParam` — Matter-aware device and parameter classes with getters/setters.
-  - `ESPRMNGService.getParam` — Retrieve a service parameter by name.
-  - `getParams`, `getPrimaryParam`, `getValue`, `setValue` — Device/param accessors and control.
+#### Node Config Channel
 
-- **Matter Node Metadata:**
-  - `getMatterMetadata` — Fetch and cache raw Matter metadata for a node.
-  - `ESPRMNGMatterNodeStorage`, `ESPRMNGMatterLocalMetadataStorage` — Local caches for Matter node/metadata state.
-  - `nodeCapabilities` helpers — `resolveRmngNodeCapabilityContext`, `isRmngPureMatterCapability`, `isRmngHybridMatterCapability`, `buildSyntheticPureMatterCapability`, and related utilities for classifying RainMaker/Matter node capabilities.
+- `ESPRMNeoFabric.setNodeConfig` / `getNodeConfig` — the metadata channel for pure Matter nodes (`PUT`/`GET /v1/groups/{groupId}/nodes/{nodeId}/config`); `getNodeConfig` resolves `null` before the first write.
+- `buildMatterNodeConfigPayload` — the compressed Matter pass-through form (`data_model: "matter"`, endpoints with device types and server/client clusters) built from native commissioning metadata.
+- Derived node configs — with `ESPRMNeoMatterBaseConfig.derivedNodeConfig` the SDK instead raises a RainMaker-shaped config (`data_model: "default"`, `origin: { type: "derived", source: "matter" }`, standard device and param types) from the endpoint tree. `buildNodeConfigPayload` picks the form; `buildDerivedNodeConfigPayload` and `raiseNodeConfig` expose the raising engine.
 
-- **Cluster Registry:**
-  - `registerClusterConfig`, `setClusterConfig`, `getClusterConfig`, `clearClusterConfig`, `getClusterRegistryEntry`, `encodeClusterParamValue` — Register per-cluster parameter resolvers that map Matter clusters to RainMaker device/service parameter models and encode UI values via cluster-specific resolvers.
+#### Matter Node Model
 
-- **Errors:**
-  - `ESPRMNGMatterCommissioningError`, `ESPRMNGMatterFabricError` — Dedicated error types for commissioning and fabric flows.
+- `ESPRMNeoMatterNode` — a node compiled from cluster topology through the app-supplied cluster registry, or read back from a stored derived config (`fromDerivedNodeConfig`) with every param bound to its Matter attribute(s) through the mapping. Endpoint 0 becomes the hidden Matter metadata service; the node controls over `matter_local` and subscribes on the `matter` channel.
+- `ESPRMNeoFabric.getNodesWithDetails` / `getNodeDetails` — capability-aware resolution: pure Matter nodes become `ESPRMNeoMatterNode`, hybrid and RainMaker nodes take the base SDK path, Matter-hex aliases of hybrid things are skipped, and a failing node is dropped instead of failing the list.
+- Cluster registry — `registerClusterConfig`, `setClusterConfig`, `getClusterConfig`, `clearClusterConfig`, `getClusterRegistryEntry`, `encodeClusterParamValue`; the same `ClusterConfigMap` shape as the classic RainMaker Matter SDK.
+- Capability helpers — `resolveRmneoNodeCapabilityContext`, `isRmneoPureMatterCapability`, `isRmneoHybridMatterCapability`, `isMatterOperationalHexNodeId`, `isRainmakerThingNodeId`, plus the corrected `node_details` wire type (`capabilities` is a string array with a `capability_details` sibling).
 
-### Changed
+#### Local Control
 
-- **Backend API alignment:** Request/response models and helpers updated to match the latest RMNG backend API contracts across fabric, group, user, and node endpoints.
+- `MatterLocalTransport` (`matter_local`) — a per-node transport that turns `param.setValue` into attribute writes, `write_as` commands (for example `MoveToLevelWithOnOff`, `MoveToColorTemperature`, `MoveToColor`) and cross-cluster invokes through the app's `ESPRMNeoMatterControlAdapterInterface`; reads walk the registry and translate back through the bindings.
+- Matter node registry — `registerMatterNodes`, `getMatterNodeByNodeId`, `getMatterNodeByMatterNodeId`, `setMatterNodeLocalTransport`, `clearMatterNodeLocalTransport`; mDNS discovery toggles `matter_local` reachability on live nodes.
+- Hybrid local control — `attachHybridMatterLocalControl`, `attachHybridMatterLocalControlFromDevice`, `buildHybridMatterParamIndex`, `hydrateHybridLocalControlFromDevice` give RainMaker + Matter nodes the same local path.
+- `readMatterEndpointTopology` — walks a device's Descriptor cluster once to settle bindings such as the HS-versus-XY colour path before the first local read or write.
 
-- **Matter subscription channel:** `MatterSubscriptionChannel` now accepts the fabric ID resolver via `setFabricIdResolver` (late binding) instead of requiring it at construction. The platform adapter type is now `ESPRMNGMatterAdapter` (the old `ESPRMNGMatterSubscriptionAdapter` is retained as a deprecated alias).
+#### Real-time Updates
 
-- **Type layout:** `src/types/` has been reorganized from flat files (`input.ts`, `output.ts`, `matter.ts`, `subscription.ts`, `ESPRMNGMatterNode.ts`) into topic-based directories (`types/io/`, `types/node/`, `types/param/`, `types/subscription/`, `types/fabric/`). Consumers importing via the package root are unaffected; deep-path imports must be updated.
+- `MatterSubscriptionChannel` (channel id `"matter"`, registered by `ESPRMNeoMatterBase.initializeMatterSubscription()`) — registry-driven attribute-to-param mapping with a raw `cluster_<id>_attr_<id>` fallback, pairing of `CurrentX`/`CurrentY` reports into one hue/saturation update, and a parked re-arm (3 s, 8 s, 20 s) for subscribes that fail before the fabric session or `matter_local` is up.
+- Derived nodes also listen on the base `mqtt` channel, and `ESPRMNeoMatterBaseConfig.shadowReporter` lets the app relay every param value learned over the fabric into the node's shadow as `state.reported.params`, so other phones see it.
 
-### Removed
+#### RainMaker Neo ↔ Matter Mapping Runtime
 
-- **Local transport:** `ESPRMNGMatterLocalTransport` and the `src/utils/helpers/matterLocalTransport` helpers have been removed. `MATTER_LOCAL_TRANSPORT_KEY` is no longer re-exported from the package root. Local device control is now expected via the pluggable `ESPRMNGMatterControlAdapterInterface`.
+- `src/mapping` (exported) — interpreter for the attribute ↔ param mapping vendored from `esp-rainmaker-neo-matter-mapping` (`mapping/SOURCE` records the source commit). Scalar transforms and the `hsv_xy` colour conversion are bit-exact with the firmware and pinned by committed golden vectors; `parseRuntimeMapping` negotiates a mapping's `requires` against the primitives this build implements.
+- XY-compound colour — `hueSaturationToMatterXy` / `matterXyToHueSaturation` (CIE 1931 xy ↔ HSV) and the `xyColorComponent` registry option let XY-only Color Control endpoints expose Hue and Saturation params.
 
-## [v1.0.0]
+#### Configuration and Errors
 
-### Added
-
-- **Fabric Management:**
-  - `createNewFabric` — Create a new Matter fabric tied to the current user.
-  - `getFabricById` / `getFabricByName` — Retrieve fabrics by ID or name.
-  - `getGroupsAndFabrics` — Fetch all groups along with their associated fabrics.
-  - `prepareFabricForMatterCommissioning` — Prepare a fabric for commissioning flow.
-
-- **Matter Commissioning:**
-  - `getCSRNonce` — Generate a CSR nonce for certificate signing.
-  - `issueUserNoC` — Issue a Node Operational Certificate for a commissioned device.
-  - `confirmUserNodeMapping` — Confirm the user-node mapping after commissioning.
-  - `addNodeToMatterFabric` — Add a node to a Matter fabric.
-
-- **Matter Node:**
-  - `ESPRMNGMatterNode` — Matter-aware node class with endpoint, cluster, and attribute accessors.
-  - `buildESPRMNGMatterNode` — Factory function to build a Matter node from shadow data.
-  - `buildDevicesFromEndpoints` / `buildDevicesFromMatterMetadata` — Convert raw Matter metadata into SDK device models.
-  - `getConnectivityFromShadow` — Determine device connectivity state from shadow data.
-
-- **Matter Transport:**
-  - `ESPRMNGMatterControlAdapterInterface` — Pluggable native adapter interface for iOS and Android.
-
-- **Subscription:**
-  - `MatterSubscriptionChannel` — Real-time device update channel with Matter-to-RMNG data transformation.
-  - `transformMatterToRMNG` — Utility to convert Matter shadow updates into base SDK format.
-
-- **Base SDK Re-export:**
-  - All exports from `@espressif/rmng-base-sdk` are re-exported for single-import convenience.
-
-This is the **initial release** of `@espressif/rmng-matter-sdk`, providing a complete Matter integration layer on top of the ESP RainMaker NG base SDK.
+- `ESPRMNeoMatterBaseConfig` — the base SDK config plus `matterVendorId`, `matterAdapter`, `matterControlAdapter`, `matterSubscriptionAdapter`, `matterLocalDiscoveryAdapter`, `clusterConfig`, `derivedNodeConfig` and `shadowReporter`. `ESPRMNeoMatterBase.configure()` configures the base SDK as well and disposes a subscription channel it replaces.
+- `ESPRMNeoMatterValidationError`, `ESPRMNeoMatterFabricError`, `ESPRMNeoMatterCommissioningError` with their `MatterValidationErrorCodes`, `MatterFabricErrorCodes`, `MatterCommissioningErrorCodes` and `MatterTransformErrorCodes`.
+- Every export of `@espressif/rainmaker-neo-base-sdk` is re-exported, so one import serves both SDKs.

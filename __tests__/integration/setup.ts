@@ -7,12 +7,12 @@
 /// <reference types="jest" />
 
 /*
- * Integration test setup for @espressif/rmng-matter-sdk.
- * Mirrors the ESPRMNG base SDK integration setup but scoped to the published
- * @espressif/rmng-base-sdk package.
+ * Integration test setup for @espressif/rainmaker-neo-matter-sdk.
+ * Mirrors the ESPRMNeo base SDK integration setup but scoped to the published
+ * @espressif/rainmaker-neo-base-sdk package.
  */
 
-import type { ESPRMNGBaseConfig } from "@espressif/rmng-base-sdk";
+import type { ESPRMNeoBaseConfig } from "@espressif/rainmaker-neo-base-sdk";
 
 // Load environment variables from .env.test if it exists
 try {
@@ -40,48 +40,61 @@ function envRequired(...keys: string[]): string {
     throw new Error(
       `Missing required env: one of ${keys.join(
         ", "
-      )} for RMNG Matter integration tests.`
+      )} for RMNeo Matter integration tests.`
     );
   }
   return v;
 }
 
-export function getIntegrationTestConfig(): ESPRMNGBaseConfig {
-  const config: ESPRMNGBaseConfig = {
-    baseUrl: envRequired("ApiGatewayUrl", "RMNG_BASE_URL"),
-    identityId: envRequired("IdentityPoolId", "RMNG_IDENTITY_ID"),
-    awsRegion: envRequired("StackRegion", "RMNG_AWS_REGION"),
-    userPoolId: envRequired("UserPoolId", "EspUserPoolId", "RMNG_USER_POOL_ID"),
-    clientId: envRequired(
-      "UserPoolClientId",
-      "EspUserPoolClientId",
-      "RMNG_CLIENT_ID"
-    ),
-    iotEndpoint: envRequired("IoTEndpointUrl", "RMNG_IOT_ENDPOINT"),
-  };
-
-  const apiPath = env("TEST_API_PATH", "RMNG_API_PATH");
-  if (apiPath) (config as any).apiPath = apiPath;
-
-  const userApiBaseUrl = env(
-    "TEST_USER_API_BASE_URL",
-    "EspUserApiUrl",
-    "RMNG_USER_API_BASE_URL"
+/** Get SDK config from env. Accepts CDK-style (ApiGatewayUrl, StackRegion, ...) or RMNEO_* names. */
+export function getIntegrationTestConfig(): ESPRMNeoBaseConfig {
+  let baseUrl = envRequired("ApiGatewayUrl", "RMNEO_BASE_URL").replace(
+    /\/$/,
+    ""
   );
-  if (userApiBaseUrl) (config as any).userApiBaseUrl = userApiBaseUrl;
+  // Legacy env: stage path was separate; fold into baseUrl when present.
+  const apiPath = env("TEST_API_PATH", "RMNEO_API_PATH");
+  if (apiPath) {
+    baseUrl = `${baseUrl}/${apiPath.replace(/^\//, "").replace(/\/$/, "")}`;
+  }
 
-  const userApiPath = env("TEST_USER_API_PATH", "RMNG_USER_API_PATH");
-  if (userApiPath) (config as any).userApiPath = userApiPath;
+  let userApiBase =
+    env("TEST_USER_API_BASE", "RMNEO_USER_API_BASE")?.replace(/\/$/, "") || "";
+  if (!userApiBase) {
+    // Legacy split User API env vars → single userApiBase.
+    const userApiBaseUrl = env(
+      "TEST_USER_API_BASE_URL",
+      "EspUserApiUrl",
+      "RMNEO_USER_API_BASE_URL"
+    );
+    if (userApiBaseUrl) {
+      const userApiPath =
+        env("TEST_USER_API_PATH", "RMNEO_USER_API_PATH") || "";
+      const host = userApiBaseUrl.replace(/\/$/, "");
+      const path = userApiPath.replace(/^\//, "").replace(/\/$/, "");
+      userApiBase = path ? `${host}/${path}` : host;
+    }
+  }
+  if (!userApiBase) {
+    throw new Error(
+      "Missing required env for User API base: one of TEST_USER_API_BASE, RMNEO_USER_API_BASE, TEST_USER_API_BASE_URL, EspUserApiUrl, RMNEO_USER_API_BASE_URL"
+    );
+  }
 
-  return config;
+  return {
+    baseUrl,
+    userApiBase,
+    awsRegion: envRequired("StackRegion", "RMNEO_AWS_REGION"),
+    iotEndpoint: envRequired("IoTEndpointUrl", "RMNEO_IOT_ENDPOINT"),
+  };
 }
 
-export function getIntegrationTestUser():
-  | { username: string; password: string }
-  | null {
-  const username = env("TEST_USERNAME", "RMNG_TEST_USERNAME");
-  const password = env("TEST_PASSWORD", "RMNG_TEST_PASSWORD");
+export function getIntegrationTestUser(): {
+  username: string;
+  password: string;
+} | null {
+  const username = env("TEST_USERNAME", "RMNEO_TEST_USERNAME");
+  const password = env("TEST_PASSWORD", "RMNEO_TEST_PASSWORD");
   if (!username || !password) return null;
   return { username, password };
 }
-

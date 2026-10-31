@@ -7,7 +7,7 @@
 const MATTER_NODE_ID_HEX_LENGTH = 16;
 const HEX_RE = /^[0-9a-fA-F]+$/;
 
-/** Mirrors backend MatterNodeIDFromThingName derivation for RMNG node ids. */
+/** Mirrors backend MatterNodeIDFromThingName derivation for RMNeo node ids. */
 export function deriveMatterNodeIdFromThingName(thingName: string): string {
   if (!thingName) {
     return "";

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/** Raw Matter attribute update from platform adapter. */
+/** Raw Matter attribute update from the platform subscription adapter. */
 export interface MatterDeviceUpdate {
   endpointId: number;
   clusterId: number;
@@ -14,39 +14,41 @@ export interface MatterDeviceUpdate {
   metadata?: Record<string, unknown>;
 }
 
-/** Resolver for fabric ID from node ID. */
+/** Resolver for fabric ID from node ID (late binding by the app adaptor). */
 export type FabricIdResolver = (nodeId: string) => Promise<string>;
 
-/** @deprecated Use `ESPRMNGMatterAdapter` from MatterSubscriptionChannel. */
-export type { ESPRMNGMatterSubscriptionAdapter } from "../../services/ESPRMNGMatterSubscriptionChannel/MatterSubscriptionChannel";
+/**
+ * Platform adapter for Matter attribute subscriptions. Shape-compatible with
+ * the classic RainMaker Matter SDK's subscription adapter so an app can pass
+ * the same object to either stack.
+ */
+export interface ESPRMNeoMatterSubscriptionAdapterInterface {
+  subscribeToDevice(
+    nodeId: string,
+    fabricId: string,
+    callback: (update: MatterDeviceUpdate) => void
+  ): Promise<void>;
+  unsubscribeFromDevice(nodeId: string, fabricId: string): Promise<void>;
+  /** Not consulted by the SDK; kept for shape-compatibility with the classic adapter. */
+  isDeviceReachable?(nodeId: string, fabricId: string): Promise<boolean>;
+  initialize(): Promise<void>;
+  dispose(): Promise<void>;
+}
 
-/** Matter SDK event types emitted through `ESPRMNGUser.subscribe`. */
-export const ESPRMNGMatterEventType = {
+/** Matter SDK event types emitted through discovery flows. */
+export const ESPRMNeoMatterEventType = {
   matterLocalDiscovery: "com.espressif.event.matterLocalDiscovery",
   matterLocalDiscoveryLost: "com.espressif.event.matterLocalDiscoveryLost",
 } as const;
 
-export type ESPRMNGMatterEventType =
-  (typeof ESPRMNGMatterEventType)[keyof typeof ESPRMNGMatterEventType];
+export type ESPRMNeoMatterEventType =
+  (typeof ESPRMNeoMatterEventType)[keyof typeof ESPRMNeoMatterEventType];
 
-export interface ESPRMNGMatterLocalTransportMetadata {
+/** matter_local transport metadata (mDNS discovery result). */
+export interface ESPRMNeoMatterLocalTransportMetadata {
   host?: string;
   port?: number;
   fabricId?: string;
   compressedFabricId?: string;
   matterNodeId?: string;
-}
-
-export interface ESPRMNGMatterLocalDiscoveryEventData {
-  nodeId?: string;
-  matterNodeId?: string;
-  fabricId?: string;
-  compressedFabricId?: string;
-  host?: string;
-  port?: number;
-  transportDetails: {
-    type: string;
-    metadata: ESPRMNGMatterLocalTransportMetadata;
-  };
-  raw: Record<string, unknown>;
 }
