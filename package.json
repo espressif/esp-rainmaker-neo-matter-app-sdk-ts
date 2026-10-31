@@ -1,6 +1,6 @@
 {
   "name": "@espressif/rainmaker-neo-matter-sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ESP RainMaker Neo Matter SDK for TypeScript/JavaScript applications – fabric management, Matter commissioning, and certificate handling built on top of the RainMaker Neo base SDK.",
   "license": "Apache-2.0",
   "author": "Espressif Systems (Shanghai) CO LTD",
