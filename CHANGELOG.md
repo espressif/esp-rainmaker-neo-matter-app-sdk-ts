@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.  
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and follows the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
+## [1.0.1]
+
+### Fixed
+
+- `package-lock.json` resolved `@espressif/rainmaker-neo-base-sdk` from a local tarball (`local-sdks/...`) that is not part of the repository, so `npm ci` failed on a clean checkout and in CI. The dependency now resolves from the npm registry.
+- The `1.0.0` package on npm was published without the compiled `dist/` output as a consequence of that install failure. `1.0.1` is the first usable release; `1.0.0` should not be installed.
+
 ## [1.0.0]
 
 First public release of `@espressif/rainmaker-neo-matter-sdk`: the Matter layer on top of the ESP RainMaker Neo base SDK, covering fabric management, commissioning, certificate handling, pure-Matter node modelling, local control over the Matter fabric and real-time updates.
