@@ -106,7 +106,7 @@ export class ESPRMNeoMatterNode extends ESPRMNeoNode {
    * Friendly display names (device name on endpoint 1, `Endpoint 0x2` beyond)
    * and Matter addressing mirrored onto the live param instances — the shape
    * app-side subscription routing reads (`endpointId`/`clusterId`/
-   * `matterAttributeId` per param), matching the classic SDK.
+   * `matterAttributeId` per param).
    */
   private decorateDevices(ctx: ESPRMNeoMatterNodeContext): void {
     for (const device of this.devices) {

@@ -34,9 +34,8 @@ const logger = new Logger("ESPRMNeoMatterBase");
  * Holds the vendor ID and the native adapters (commissioning, control,
  * subscription, discovery) plus the app-supplied cluster registry — and
  * nothing else: no node construction, no network calls, no subscription or
- * transport lifecycle. Those belong to the layers that own them, and mixing
- * them in here is what made the previous implementation reach half the SDK
- * from one class.
+ * transport lifecycle. Those belong to the layers that own them; keeping this
+ * class config-only avoids coupling it to the rest of the SDK.
  */
 export class ESPRMNeoMatterBase extends ESPRMNeoBase {
   static ESPRMNeoMatterCommissioningAdaptor:

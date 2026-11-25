@@ -23,7 +23,7 @@ const { config, bindings, unmapped } = raiseNodeConfig(input);
 // unmapped: server clusters no vocabulary covered (future mapping entries)
 ```
 
-Matching is two-level (spec §4.3): a Matter device type on the endpoint selects the mapping's
+Matching is two-level (device type first, then capabilities): a Matter device type on the endpoint selects the mapping's
 rule (params in rule order, then any other present capability); otherwise capabilities match
 cluster by cluster on `esp.device.other`. Feature-gated entries (CT, HS, XY) need evidence — a
 FeatureMap or an AttributeList — and are skipped without it. Composites raise params the scalar

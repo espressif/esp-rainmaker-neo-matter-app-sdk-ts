@@ -7,11 +7,11 @@
 /**
  * Raising engine: a discovered Matter endpoint tree -> a derived RainMaker Neo
  * node config (`data_model: "default"`, `origin.type: "derived"`), driven entirely
- * by the mapping's runtime JSON. Two-level matching (spec §4.3): a Matter device
+ * by the mapping's runtime JSON. Two-level matching: a Matter device
  * type on the endpoint selects a device-type rule (ideal); otherwise capabilities
  * still match cluster by cluster on a generic device (partial beats blank).
  *
- * Deterministic and stable across rediscovery (spec §3.6): endpoints ascending,
+ * Deterministic and stable across rediscovery: endpoints ascending,
  * params in mapping order, device id = `<defaults.id>-EP<n>`, param id =
  * the capability's `defaults.id`. Two reporters raising the same node with the
  * same mapping version produce identical configs — the C engine (controller
@@ -201,7 +201,7 @@ export interface RaisingOptions {
   genericDeviceId?: string;
   /**
    * Whether `esp.param.identify` is raised when the Identify cluster exists.
-   * Off by default: vocabulary is curated, not imported (spec §5.4).
+   * Off by default: vocabulary is curated, not imported.
    */
   includeIdentify?: boolean;
 }
@@ -543,7 +543,7 @@ export function raiseNodeConfig(
   }
 
   // Node-scoped capabilities (e.g. the name on BasicInformation.NodeLabel) belong
-  // to the device only when the node has exactly one — spec §4.4.
+  // to the device only when the node has exactly one.
   if (root && devices.length === 1) {
     const device = devices[0];
     for (const cap of mapping.capabilities) {
@@ -617,7 +617,7 @@ function toModeOptions(raw: unknown): ModeOption[] | undefined {
   return options.length > 0 ? options : undefined;
 }
 
-/** Server clusters as an id array (Android confirm payload) or an id-keyed map. */
+/** Server clusters as an id array (array form) or an id-keyed map. */
 function normalizeServers(raw: unknown): Record<number, RaisingCluster> {
   const out: Record<number, RaisingCluster> = {};
   if (Array.isArray(raw)) {

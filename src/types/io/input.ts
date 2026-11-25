@@ -103,7 +103,7 @@ export interface ESPRMNeoMatterDiscoveryParamsInterface {
 
 /**
  * Local discovery adapter used by the Matter SDK for operational discovery.
- * Application code bridges this to React Native / native discovery modules.
+ * Application code bridges this to a native discovery module.
  */
 export interface ESPRMNeoMatterLocalDiscoveryAdapterInterface {
   startDiscovery(

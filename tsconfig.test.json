@@ -5,6 +5,7 @@
     "strict": true,
     "esModuleInterop": true,
     "moduleResolution": "bundler",
+    "skipLibCheck": true,
     "noEmit": true,
     "noImplicitAny": true,
     "resolveJsonModule": true,

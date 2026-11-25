@@ -76,7 +76,7 @@ export interface ESPRMNeoMatterControlAdapterInterface {
   /**
    * Attribute subscriptions on the control bridge. The SDK subscribes through
    * `ESPRMNeoMatterSubscriptionAdapterInterface` instead and never calls this;
-   * it stays in the contract for shape-compatibility with the classic SDK.
+   * it stays in the contract for adapters that expose a subscribe bridge.
    */
   subscribe?(
     matterNodeId: string,

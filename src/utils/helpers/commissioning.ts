@@ -150,8 +150,8 @@ export function reconcileNodeTypeWithCloud(
 
 /**
  * The RMNeo cloud's POST /node-assoc-requests/{requestId}/confirm endpoint is SINGLE-USE.
- * In the normal Android flow the HeadlessJS confirm task (rmneoMatterConfirmCommissionTask)
- * consumes it first, so this SDK-side fallback confirm then sees the request as already
+ * When an app-side confirm task has already handled the request, it
+ * consumed it first, so this SDK-side fallback confirm then sees the request as already
  * gone ("Invalid request ID"). Since the requestId was valid through /initiate, /verify and
  * full commissioning, that response means the user-node mapping is ALREADY confirmed — i.e.
  * success, not failure. Treating it as success makes confirm idempotent so a duplicate/late

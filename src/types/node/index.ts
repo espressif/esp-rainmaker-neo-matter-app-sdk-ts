@@ -47,9 +47,9 @@ export interface ESPRMNeoMatterParamAddress {
   clusterId: number;
   clusterType: "server" | "client";
   /**
-   * Attribute id compiled onto the param for subscription routing. Mirrors the
-   * classic SDK: intentionally `undefined` for command-written params so shadow
-   * rewrites fall back to the registry's `valueAttribute`.
+   * Attribute id compiled onto the param for subscription routing. Intentionally
+   * `undefined` for command-written params so shadow rewrites fall back to the
+   * registry's `valueAttribute`.
    */
   attributeId?: number;
   /** Attribute to READ for the current value (always set for registry params). */

@@ -71,7 +71,7 @@ declare module "../../ESPRMNeoFabric" {
 }
 
 /**
- * Node-config write after the SDK-driven (iOS) confirm resolves. Pure Matter
+ * Node-config write after the SDK-driven confirm resolves. Pure Matter
  * nodes have no cloud config unless the app writes one, so the endpoint
  * topology captured from COMMISSIONING_CONFIRMATION_REQUEST is pushed to
  * `PUT /config` here, best-effort (see `pushPureMatterNodeConfig`).
@@ -259,15 +259,15 @@ ESPRMNeoFabric.prototype.startCommissioning = async function (
       data as Record<string, unknown>
     );
 
-    // On Android the native adaptor filters most of these out before they reach
-    // here — HeadlessJS owns the cloud calls. On iOS they all land and the SDK
-    // makes the calls itself, which is the one place the two platforms differ.
+    // Some adapters confirm with the cloud themselves and filter most of these
+    // events out; others forward them all and the SDK makes the cloud calls
+    // itself. Both paths are handled below.
     switch (eventType) {
       case MatterPostMessageTypes.COMMISSIONING_COMPLETE: {
         const headlessConfirmed =
           eventRecord.source === "HEADLESS_JS" &&
           eventRecord.status === MatterStatusTypes.SUCCESS;
-        // Already confirmed by HeadlessJS; only the terminal event is still owed.
+        // Already confirmed by the adapter; only the terminal event is still owed.
         if (headlessConfirmed) {
           onProgress({
             status: ESPCommissioningResponseStatus.SUCCESS,
@@ -282,7 +282,7 @@ ESPRMNeoFabric.prototype.startCommissioning = async function (
           });
           // Pure Matter tags the node explicitly; a hybrid sends no
           // capabilities and lets the cloud classify from the verify record
-          // (node_id != matter_node_id) — matching the Android headless path.
+          // (node_id != matter_node_id) — matching the adapter-confirmed path.
           const confirmParams = state.isRainmakerNode
             ? { requestId: state.requestId }
             : {
@@ -351,7 +351,7 @@ ESPRMNeoFabric.prototype.startCommissioning = async function (
           data: {
             status: MatterStatusTypes.SUCCESS,
             deviceName,
-            // Cloud id from /verify. iOS echoes it back as `neoNodeId` on
+            // Cloud id from /verify. The adapter echoes it back as `neoNodeId` on
             // COMMISSIONING_COMPLETE; the app keys its timezone push off it,
             // because the cluster-derived rmNodeId is blank on mirror hybrids.
             neoNodeId: state.commissionNodeId ?? "",

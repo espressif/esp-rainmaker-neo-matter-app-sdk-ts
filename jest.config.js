@@ -6,6 +6,10 @@
 
 /** @type {import('jest').Config} */
 export default {
+  // Limit workers to avoid OOM on the CI runner
+  maxWorkers: 2,
+  // Restart workers that exceed this memory
+  workerIdleMemoryLimit: "512MB",
   coverageReporters: [
     "text",
     "lcov",

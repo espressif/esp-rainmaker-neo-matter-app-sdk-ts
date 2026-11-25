@@ -41,7 +41,7 @@ function toHexId(value: unknown, padTo = 0): string | undefined {
 
 /**
  * Compresses one cluster collection into the swagger map shape. Native ships
- * two shapes: an ARRAY of cluster ids (Android confirm payload —
+ * two shapes: an ARRAY of cluster ids (array form —
  * `servers: [6, 8]`) and a MAP keyed by cluster id with attribute lists
  * (`servers: {"0x6": {attributes: ["0x0"]}}`). Both are tolerated.
  */

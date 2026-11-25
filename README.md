@@ -70,6 +70,7 @@ ESP RainMaker Neo is a serverless, open-source IoT cloud for ESP devices that yo
 
 - **Node.js** 20+ (development uses 22, see `.nvmrc`)
 - **TypeScript** 5+ (recommended)
+- **ESP RainMaker Neo Base SDK**: [`@espressif/rainmaker-neo-base-sdk`](https://www.npmjs.com/package/@espressif/rainmaker-neo-base-sdk) is a dependency. Each release notes the compatible base SDK version range in the [Changelog](CHANGELOG.md); the exact range is also declared in `package.json`.
 - **React Native** 0.72+ with a native Matter controller: iOS 16.4+ or Android API 27+ with Google Play Services for Matter
 
 The SDK does not bundle native Matter libraries. Your app supplies them through the commissioning, control and subscription adapter interfaces.
@@ -84,7 +85,7 @@ yarn add @espressif/rainmaker-neo-matter-sdk
 pnpm add @espressif/rainmaker-neo-matter-sdk
 ```
 
-`@espressif/rainmaker-neo-base-sdk` is pulled in as a dependency.
+`@espressif/rainmaker-neo-base-sdk` is pulled in as a dependency. The compatible range for each release is in the [Changelog](CHANGELOG.md) and in `package.json`.
 
 ### Local development
 

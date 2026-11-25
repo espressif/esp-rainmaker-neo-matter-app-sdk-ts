@@ -133,8 +133,8 @@ function parseClusterCollection(raw: unknown): {
 
 /**
  * Parses the verbose commissioning metadata (`metadata.Matter.endpoints`).
- * Tolerates cluster collections as id arrays (Android confirm payload) and as
- * keyed maps with attribute lists (iOS / stored fixtures).
+ * Tolerates cluster collections as id arrays and as
+ * keyed maps with attribute lists.
  */
 export function parseEndpointsFromMatterMetadata(
   matterMeta: Record<string, unknown>

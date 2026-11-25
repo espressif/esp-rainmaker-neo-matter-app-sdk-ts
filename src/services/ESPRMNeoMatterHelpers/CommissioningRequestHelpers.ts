@@ -135,9 +135,9 @@ export async function postConfirmUserNodeMapping(
  * Confirms the user-node mapping with the shared retry policy.
  *
  * Single implementation behind both public entry points —
- * `ESPRMNeoFabric.confirmUserNodeMappingWithRetry` (iOS SDK-driven flow) and
- * `confirmPureMatterNode` (Android headless flow) — so the wire body and the
- * retry/already-confirmed semantics can never drift between platforms.
+ * `ESPRMNeoFabric.confirmUserNodeMappingWithRetry` (SDK-driven flow) and
+ * `confirmPureMatterNode` (adapter-driven flow) — so the wire body and the
+ * retry/already-confirmed semantics can never drift between them.
  */
 export async function postConfirmUserNodeMappingWithRetry(
   fabric: { groupId?: string },
@@ -249,8 +249,8 @@ export async function confirmPureMatterNode(
  * Best-effort node-config write after a successful pure-Matter confirm. The
  * node is already commissioned and mapped at this point, so a failed config
  * PUT must never fail commissioning — the app re-pushes pending configs on its
- * next group sync instead. Shared by the Android headless confirm and the
- * SDK-driven (iOS) flow so the payload, retry and failure handling match.
+ * next group sync instead. Shared by the adapter-driven confirm and the
+ * SDK-driven flow so the payload, retry and failure handling match.
  * @param fabric - Fabric (or `{ groupId }`) the node was confirmed into.
  * @param nodeId - RMNeo node id the config is written for.
  * @param matterMeta - `metadata.Matter` endpoint tree the payload is built from.
